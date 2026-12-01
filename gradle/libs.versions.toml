@@ -27,6 +27,7 @@ vaadin-stable-spring = { module = "com.vaadin:vaadin-spring", version.ref = "vaa
 vaadin-next-all = { module = "com.vaadin:vaadin", version.ref = "vaadin_next" }
 vaadin-next-core = { module = "com.vaadin:vaadin-core", version.ref = "vaadin_next" }
 vaadin-next-spring = { module = "com.vaadin:vaadin-spring", version.ref = "vaadin_next_spring" }
+# Stays on 4.x until JDK 25 is the minimum, then ports straight to 6.x. See D_classgraph_4x.
 classgraph = "io.github.classgraph:classgraph:4.8.200"
 # Vaadin Flow brings JSoup in transitively; we depend on it explicitly so LitRenderer HTML
 # assertions keep working even if Flow ever drops it. See _getPresentationJsoup().

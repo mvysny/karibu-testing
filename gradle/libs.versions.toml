@@ -32,15 +32,10 @@ classgraph = "io.github.classgraph:classgraph:4.8.200"
 # Vaadin Flow brings JSoup in transitively; we depend on it explicitly so LitRenderer HTML
 # assertions keep working even if Flow ever drops it. See _getPresentationJsoup().
 jsoup = "org.jsoup:jsoup:1.24.1"
-jetbrains-annotations = "org.jetbrains:annotations:26.1.0"
-# Stays on Groovy 4.x: it is an `api` dependency, so a newer Groovy would be forced onto
-# consumers (and their Spock, which is built per Groovy version). The Groovy modules only get maintenance.
-groovy = "org.apache.groovy:groovy:4.0.33"
 hibernate-validator = "org.hibernate.validator:hibernate-validator:9.2.0.Final"
 jakarta-el-api = "jakarta.el:jakarta.el-api:6.0.1"
 jakarta-annotation-api = "jakarta.annotation:jakarta.annotation-api:3.0.0"
 spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test", version.ref = "spring_boot" }
 spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web", version.ref = "spring_boot" }
-spring-data-commons = { module = "org.springframework.data:spring-data-commons", version.ref = "spring_boot" }
 spring-security-core = { module = "org.springframework.security:spring-security-core", version.ref = "spring_security" }
 fake-servlet5 = "com.github.mvysny.fake-servlet:fake-servlet5:1.3"

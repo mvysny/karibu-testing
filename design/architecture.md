@@ -10,9 +10,8 @@ KDoc content has crept in.
 ## Wiring
 
 - Dependencies point one way: `karibu-testing-v10` is the core, `v23` layers Vaadin 23+ components
-  on it, `v24` carries no code and republishes `v23` under a stable coordinate. `v10-groovy`,
-  `v10-pro-groovy` and `v10-spring` hang off `v10`. Nothing points back up, and no module references
-  a `testrun-*` project.
+  on it, `v24` carries no code and republishes `v23` under a stable coordinate. `v10-spring` hangs off
+  `v10`. Nothing points back up, and no module references a `testrun-*` project.
 - Vaadin is `compileOnly` in every published module, so the consuming app's own Vaadin version is
   the one that runs. JSoup is the single `api` dependency (`D_litrenderer_jsoup`); everything else a
   consumer needs arrives from Vaadin itself.

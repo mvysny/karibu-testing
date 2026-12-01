@@ -301,3 +301,19 @@ The cost we carry is that conflict. ClassGraph has been Karibu's own dependency 
 Vaadin runtime artifact brings it in, so only a third-party library can put 5.x or 6.x on a
 consumer's test classpath. If its version wins the resolution, `autoDiscoverViews()` fails with a
 linkage error such as `NoSuchMethodError`.
+
+## D_groovy_moved_out — Why does Karibu-Testing ship no Groovy modules since 2.7.4?
+
+`karibu-testing-v10-groovy` and `karibu-testing-v10-pro-groovy` shipped with every release up to
+2.7.3, but no user was known, the maintainer doesn't use Groovy, so every change there was made
+blind, and they pinned the build to Groovy 4.x: `groovy` was an `api` dependency, so a newer Groovy
+would have been forced onto consumers and onto their Spock, which is built per Groovy version. They
+moved, as one module, to [karibu-testing-groovy](https://github.com/mvysny/karibu-testing-groovy),
+which builds against a released `karibu-testing-v10` and is unmaintained from day one. Whoever takes
+it over releases it under their own Maven Central namespace, hence new coordinates and versions from
+1.0.0 rather than a continued 2.7.x line.
+
+Why not keep them in-tree, frozen: that kept costing a build and the Groovy pin. Why not drop them
+outright: a separate repo costs nothing to keep and gives a would-be maintainer a running start. The
+price is that a Karibu change breaking the Groovy bindings no longer fails this build; it surfaces
+only when that repo bumps its `karibu-testing-v10` version.

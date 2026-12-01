@@ -7,6 +7,12 @@ Baseline: 2.7.0. Changes prior to 2.7.0 are not documented here.
 
 ## [Unreleased] (2.7.4)
 
+### Removed
+
+- The Groovy modules, `karibu-testing-v10-groovy` and `karibu-testing-v10-pro-groovy`. 2.7.3 is
+  the last release that ships them. Their code lives on, unmaintained, in
+  [karibu-testing-groovy](https://github.com/mvysny/karibu-testing-groovy), under new coordinates.
+
 ## [2.7.3] - 2026-09-16
 
 ### Added

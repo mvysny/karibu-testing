@@ -44,7 +44,7 @@ You directly call methods on your server-side View classes and on the server-sid
 Check out a [30 second video of live coding with Karibu-Testing](https://www.youtube.com/watch?v=znVNEo9cj98) to get a taste
 on how simple this library is.
 
-The library supports Kotlin, Java and Groovy (Groovy support for Vaadin 14+ only).
+The library supports Kotlin and Java.
 
 ## News: UI Unit-Testing is being added to TestBench!
 
@@ -58,7 +58,7 @@ will most probably look a bit differently than Karibu-Testing API though:
 
 * Karibu-Testing is Kotlin-first and uses the extension function mechanism heavily.
   Java has no extension functions though; we chose the mechanism of static methods (`LocatorJ` and others)
-  to make Karibu accessible in Java. While we do offer full support for Java (and a bit limited support for Groovy),
+  to make Karibu accessible in Java. While we do offer full support for Java,
   we will stay with the static methods solution for Java.
 * TestBench is Java-first and static methods are not offered via auto-complete IDE mechanism,
   leading to a sub-par experience. Therefore, Vaadin team chose the way of creating wrapper classes.
@@ -72,7 +72,7 @@ The development of both products will now happen independently. If the Vaadin gu
 have a lovely idea, please open a feature request for Karibu so that we can steal those ideas :-D (Did you know that greatest artists steal?)
 
 **Important:** The development of Karibu-Testing will continue as usual; we will
-continue supporting both Vaadin 14 and 23, both Kotlin, Groovy and Java, and we will
+continue supporting both Vaadin 14 and 23, both Kotlin and Java, and we will
 continue designing the API via the "extension functions" mechanism.
 
 ## Getting Started / Main Documentation / Full Documentation
@@ -130,17 +130,19 @@ you can just add the server jars onto testing classpath and call Vaadin server A
 
 A 15-minute [video](https://www.youtube.com/watch?v=XOhv3y2GXIE) explains everything behind the browserless testing technique.
 
-## Kotlin, Java and Groovy support
+## Kotlin and Java support
 
-The Karibu-Testing library is Standalone and Fully Supports Java and Groovy.
+The Karibu-Testing library is Standalone and Fully Supports Java.
 
 Even though the Karibu-Testing is endorsed by [Vaadin-on-Kotlin](http://vaadinonkotlin.eu), the Karibu-Testing
 does not really depend on any other technology than Vaadin. You don't have to use Vaadin-on-Kotlin nor Karibu-DSL to use Karibu-Testing.
 You don't even need to write your app nor your tests in Kotlin, since the library provides native API
-for Kotlin, Java and Groovy.
+for both Kotlin and Java.
 
 You can therefore plug this library in into your Java+Vaadin-based project as a test dependency, and write the test code
-in Java, Kotlin or Groovy, whichever suits you more.
+in Java or Kotlin, whichever suits you more.
+
+Groovy support has moved to the unmaintained [karibu-testing-groovy](https://github.com/mvysny/karibu-testing-groovy) project.
 
 Karibu-Testing is published on Maven Central, so it's very easy to add as a Maven dependency.
 

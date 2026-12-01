@@ -38,9 +38,8 @@ and `MultiselectComboBox`), use `com.github.mvysny.kaributesting:karibu-testing-
 
 > Note: obtain the newest version from the tag name above
 
-For Groovy, use `testImplementation("com.github.mvysny.kaributesting:karibu-testing-v10-groovy:x.y.z")`
-instead. Groovy support has been added starting from Karibu-Testing 1.1.20 and higher, and 1.2.1 and higher.
-If you're using Pro components, use `testImplementation("com.github.mvysny.kaributesting:karibu-testing-v10-pro-groovy:x.y.z")` instead.
+Groovy support has moved to the unmaintained [karibu-testing-groovy](https://github.com/mvysny/karibu-testing-groovy)
+project. Karibu-Testing 2.7.3 is the last release that ships `karibu-testing-v10-groovy` and `karibu-testing-v10-pro-groovy`.
 
 For Maven it's really easy: Karibu-Testing is published on Maven Central, so all you need to do is to add the dependency
 to your `pom.xml`:
@@ -106,18 +105,6 @@ public class MyUITest {
 })
 ```
 
-Groovy:
-```groovy
-class MyUITest {
-    @Test
-    void testProperGreeting() {
-        GreetingLabel label = new GreetingLabel()
-        label.greet("world")
-        assertEquals("Hello, world", label.getText())
-    }
-})
-```
-
 Nothing special here - we have just instantiated the component as we would a
 regular Java object, and then we asserted that the text is updated properly.
 The test actually works, no further setup is necessary.
@@ -165,8 +152,6 @@ It will produce the following screen:
   you are free to create your UI in any way you see fit: be it design html files, or even plain Java code.
   All of those styles are compatible with the Karibu-Testing library - it doesn't matter how exactly the UI has been created.
 
-> **Note:** With Groovy you can build your Vaadin UI using the [Vaadin Groovy Builder](https://github.com/mvysny/vaadin-groovy-builder) library.
-
 In order to test this app, we need to instantiate and initialize an `UI`.
 In order to properly initialize the `UI` class, a proper Vaadin
 environment needs to be prepared:
@@ -193,7 +178,7 @@ class MyUITest {
     @AfterEach fun tearDownVaadin() { MockVaadin.tearDown() }
 }
 ```
-Java, Groovy:
+Java:
 ```java
 public class MyUITest {
     private static Routes routes;
@@ -288,9 +273,7 @@ The Karibu-Testing library provides three functions for this purpose; for now we
 * `_get<type of component> { criteria }` will find exactly one component of given type, matching given criteria, in the current UI. The function will fail
   if there is no such component, or if there are too many of matching components. For example: `_get<Button> { text = "Click me" }`.
   In Java you need to `import static com.github.mvysny.kaributesting.v10.LocatorJ.*;`; then you can call
-  `_get(Button.class, spec -> spec.withText("Click me"));`. In Groovy you'll need
-  to `import static com.github.mvysny.kaributesting.v10.groovy.LocatorG.*;`; then you can call
-    `_get(Button) { text = "Click me" }` 
+  `_get(Button.class, spec -> spec.withText("Click me"));`.
 
 This particular function will search for all components nested within `UI.getCurrent()`.
 You can call the function in a different way, which will restrict the search to some particular layout
@@ -298,7 +281,6 @@ which is handy when you're testing a standalone custom UI component outside of t
 
 * `component._get<type of component> { criteria }` will find exactly one component of given type amongst the `component` and all of its children and descendants.
   In Java: `_get(component, Button.class, spec -> spec.withText("Click me"));`.
-  In Groovy: `component._get(Button) { text = "Click me" }`
 
 > **Info:** `_get<Button> { text = 'Click me' }` is merely an shorthand for `UI.getCurrent()._get<Button> { text = 'Click me' }`,
   or for `_get(UI.getCurrent(), Button.class, spec -> spec.withText("Click me"));`
@@ -357,38 +339,6 @@ public class MyUITest {
 }
 ```
 
-Groovy:
-```groovy
-import static com.github.mvysny.kaributesting.v10.groovy.LocatorG.*;
-@CompileStatic class MyUITest {
-    private static Routes routes
-
-    @BeforeAll
-    static void createRoutes() {
-        routes = new Routes().autoDiscoverViews("com.vaadin.flow.demo")
-    }
-
-    @BeforeEach
-    void setupVaadin() {
-        MockVaadin.setup(routes)
-    }
-
-    @AfterEach
-    void tearDownVaadin() {
-        MockVaadin.tearDown()
-    }
-
-    @Test
-    void testGreeting() {
-        // simulate a button click as if clicked by the user
-        _get(Button) { text = "Click me" } ._click()
-
-        // look up the Example Template and assert on its value
-        assertEquals("Clicked!", _get(ExampleTemplate)._value)
-    }
-}
-```
-
 > **Important note:** The lookup methods will only consider *visible* components - for example `_get<Button>()` will fail if the
   "Click me" button is invisible. This is because the intent of the test is to populate/access the components as if it was the user who
   is accessing the application; and of course the user can't access the component if it is invisible.
@@ -397,10 +347,6 @@ import static com.github.mvysny.kaributesting.v10.groovy.LocatorG.*;
 
 The [Vaadin 10 Karibu-DSL Helloworld Application](https://github.com/mvysny/karibu10-helloworld-application)
 is a very simple Kotlin-based project consisting of just
-one view and a single test for that view.
-
-The [Vaadin Groovy Builder Example App](https://github.com/mvysny/vaadin-groovy-builder-example)
-is a very simple Groovy-based project consisting of just
 one view and a single test for that view.
 
 Please head to the [Beverage Buddy](https://github.com/mvysny/beverage-buddy-vok/) for a more complete example application -
@@ -481,40 +427,6 @@ public class MyUITest {
         // now the "Categories" list should be attached to your UI and displayed. Look up the Grid and assert on its contents.
         final Grid<Person> grid = _get(Grid.class);
         expectRows(grid, 1);
-        // etc etc
-    }
-})
-```
-
-Groovy:
-```groovy
-import static com.github.mvysny.kaributesting.v10.groovy.LocatorG.*
-@CompileStatic class MyUITest {
-    private static Routes routes
-
-    @BeforeAll
-    static void createRoutes() {
-        routes = new Routes().autoDiscoverViews("com.vaadin.flow.demo")
-    }
-
-    @BeforeEach
-    void setupVaadin() {
-        MockVaadin.setup(routes)
-    }
-
-    @AfterEach
-    void tearDownVaadin() {
-        MockVaadin.tearDown()
-    }
-
-    @Test
-    void testGreeting() {
-        // navigate to the "Categories" list route.
-        RouterUtilsKt.navigateTo("categories")
-
-        // now the "Categories" list should be attached to your UI and displayed. Look up the Grid and assert on its contents.
-        Grid<Person> grid = _get(Grid)
-        grid.expectRows(1)
         // etc etc
     }
 })
@@ -783,20 +695,16 @@ This library provides three methods for looking up components.
 * `_get<type of component> { criteria }` will find exactly one **visible** component of given type in the current UI, matching given criteria. The function will fail
   if there is no such component, or if there are too many of matching **visible** components. For example: `_get<Button> { text = "Click me" }`.
   Java: `_get(Button.class, spec -> spec.withText("Click me"));`.
-  Groovy: `_get(Button) { text = "Click me" }`.
 * `_find<type of component> { criteria }` will find a list of matching **visible** components of given type in the current UI. The function will return
   an empty list if there is no such component. For example: `_find<VerticalLayout> { id = "form" }`;
   Java: `_find(VerticalLayout.class, spec -> spec.withId("form"));`.
-  Groovy: `_find(VerticalLayout) { id = "form" }`.
 * `_expectNone<type of component> { criteria }` will expect that there is no **visible** component matching given criteria in the current UI; the function will fail if
   one or more components are matching. For example: `_expectNone<Button> { text = "Delete" }`;
   Java: `_assertNone(Button.class, spec -> spec.withText("Delete"));`.
-  Groovy: `_expectNone(Button) { text = "Delete" }`.
 * `_expectOne<type of component> { criteria }` will expect that there is
   exactly one **visible** component matching given criteria in the current UI; the function will fail if
   none, or more than one components are matching. For example: `_expectOne<Button> { text = "Delete" }`. Java:
   `_assertOne(Button.class, spec -> spec.withText("Delete"));`.
-  Groovy: `_assertOne(Button) { text = "Delete" }`.
   Note: this is
   exactly the same as `_get()`, but it may communicate the intent of the test better in the case when you're
   only asserting that there is exactly one such component.
@@ -829,19 +737,6 @@ test("add new person happy flow") {
 }
 ```
 
-Groovy:
-```kotlin
-class AddNewPersonForm : VerticalLayout() {
-    // nests fields, uses binder, etc etc
-}
-
-@Test void "add new person happy flow"() {
-    def form = new AddNewPersonForm()
-    form._get(TextField) { label = "Name:" } ._value = "John Doe"
-    form._get(Button) { text = "Create" } ._click()
-}
-```
-
 Of course this is not possible with Java since Java doesn't support extension methods. That's why
 there are `_get()` and others that take the receiver component as the first parameter:
 
@@ -864,9 +759,6 @@ Such methods are also useful for example when locking the lookup scope into a pa
 ```kotlin
 _get<FlexLayout> { id = "form" } ._get<TextField> { label = "Age" } ._value = "45"
 ```
-```groovy
-_get(FlexLayout) { id = "form" } ._get(TextField) { label = "Age" } ._value = "45"
-```
 
 Since there is no way to see the UI of the app with this kind of approach
 (since there's no browser), the lookup functions will dump the component tree
@@ -888,7 +780,7 @@ java.lang.IllegalArgumentException: No visible TextField in MyUI[] matching Text
 
 #### SearchSpec/SearchSpecJ
 
-All lookup functions will give you an instance of `SearchSpec` (Kotlin/Groovy) or `SearchSpecJ` (Java) where you
+All lookup functions will give you an instance of `SearchSpec` (Kotlin) or `SearchSpecJ` (Java) where you
 narrow down your search:
 
 * `id` - matches component with given id
@@ -925,7 +817,7 @@ See the above dump for an example for a
 However, `toPrettyString()` will not print any custom state your component may have, which may be vital for debugging purposes.
 That's where the `prettyStringHook` will come handy.
 Since Karibu-Testing 1.1.29/1.2.2 you can assign a function to
-`prettyStringHook` in Kotlin (`PrettyPrintTreeKt.setPrettyStringHook()` in Java/Groovy).
+`prettyStringHook` in Kotlin (`PrettyPrintTreeKt.setPrettyStringHook()` in Java).
 The function receives the component being pretty-printed, and a mutable list. You can
 add as many String information as you like about the component into the list:
 everything added to the list will be pretty-printed by the `toPrettyString()` function.
@@ -938,7 +830,7 @@ For example if your custom component has an icon, you can add the following item
 In order to obtain the pretty-printed component tree programmatically (e.g. you want to learn how
 the current UI looks like, or perhaps you want to include the tree in your assertion message), simply call:
 
-Kotlin/Groovy:
+Kotlin:
 
 ```kotlin
 println(layout.toPrettyTree())
@@ -965,7 +857,7 @@ checks the following points prior running the click listeners:
 * If the button is effectively invisible (it may be visible itself, but it's nested in a layout that's invisible), the user can't really
   interact with the button. In this case, the `_click()` method will fail as well.
 
-The above approach works with Kotlin and Groovy. With Java, you simply call `_click(button)`.
+The above approach works with Kotlin. With Java, you simply call `_click(button)`.
 
 ### Asserting On Status
 
@@ -984,13 +876,13 @@ It is therefore important to use the `HasValue._value` extension property
 provided by the Karibu Testing library, which checks
 all the above items prior setting the new value:
 
-* Kotlin, Groovy: `textField._value = "42"`
+* Kotlin: `textField._value = "42"`
 * Java: `LocatorJ._setValue(textField, "42");`
 
 Changing the value fires the ValueChangeEvent with `isFromClient` set to `true` (since Karibu-Testing 2.4.0).
 Also:
 
-* Kotlin, Groovy: `textField._fireValueChange()` is able to fire value change event with `isFromClient` set to true.
+* Kotlin: `textField._fireValueChange()` is able to fire value change event with `isFromClient` set to true.
   * Java: `LocatorJ._fireValueChange(textField)`
 * `textField._setValue("foo")` sets the value as if changed by the server.
   * Java: `LocatorJ._setValue(textField, "foo", false);`
@@ -1002,13 +894,6 @@ Listeners added via `Element.addEventListener()` API can be invoked easily:
 Kotlin:
 ```kotlin
 val div = Div()
-div.element.addEventListener("click") { /* do something */ }
-div._fireDomEvent("click")
-```
-
-Groovy:
-```groovy
-val div = new Div()
 div.element.addEventListener("click") { /* do something */ }
 div._fireDomEvent("click")
 ```
@@ -1052,9 +937,9 @@ Server-side can only track focus by listening on `FocusEvent` and `BlurEvent`. T
 The Vaadin Grid is the most complex component in Vaadin, and therefore it requires a special set of testing methods, to assert the state and
 contents of the Grid.
 
-* You can retrieve a bean at particular index; for example `grid._get(0)` will return the first item (Kotlin, Groovy).
+* You can retrieve a bean at particular index; for example `grid._get(0)` will return the first item (Kotlin).
   Java: you need to `import static com.github.mvysny.kaributesting.v10.GridKt.*;`, then you can call `_get(grid, 0);`.
-* You can check for the total amount of items shown in the grid, by calling `grid._size()` (Kotlin, Groovy). Java: `_size(grid);`
+* You can check for the total amount of items shown in the grid, by calling `grid._size()` (Kotlin). Java: `_size(grid);`
 * You can obtain a full formatted row as seen by the user, by calling `grid._getFormattedRow(rowIndex)` - it will return that particular row as
   `List<String>`. In Java: `_getFormattedRow(grid, rowIndex)`
 * You can assert on the number of rows in a grid, by calling `grid.expectRows(25)`. If there is a different amount of rows, the function will
@@ -1275,9 +1160,9 @@ Similar to Grid, but one column only, no sorting, no filtering, no header,
 good for lazy list of items akin to Android's ListView. Since Karibu-Testing 1.3.16 and Vaadin 23; you need to use the
 `karibu-testing-v23` Maven dependency - see the top of this page for more information.
 
-* You can retrieve a bean at particular index; for example `virtualList._get(0)` will return the first item (Kotlin, Groovy).
+* You can retrieve a bean at particular index; for example `virtualList._get(0)` will return the first item (Kotlin).
   Java: you need to `import static com.github.mvysny.kaributesting.v23.VirtualListsKt.*;`, then you can call `_get(virtualList, 0);`.
-* You can check for the total amount of items shown in the list, by calling `virtualList._size()` (Kotlin, Groovy). Java: `_size(virtualList);`
+* You can check for the total amount of items shown in the list, by calling `virtualList._size()` (Kotlin). Java: `_size(virtualList);`
 * You can obtain a full formatted row as seen by the user, by calling `virtualList._getFormattedRow(rowIndex)` - it will return that particular row as
   `String`. In Java: `_getFormattedRow(virtualList, rowIndex)`
 * You can assert on the number of rows in the list, by calling `virtualList.expectRows(25)`. If there is a different amount of rows, the function will
@@ -1328,11 +1213,6 @@ An entire upload lifecycle is mocked properly. Simply call the following to mock
 Kotlin:
 ```kotlin
 upload._upload("hello.txt", "Hello world!".toByteArray())
-```
-
-Groovy:
-```groovy
-upload._upload("hello.txt", "Hello world!".bytes)
 ```
 
 Java:
@@ -1415,7 +1295,7 @@ Call `image.download()`/`DownloadKt.download(image)` to download contents of the
 If you hold a reference to the `ContextMenu` (or `GridContextMenu`), it's very easy to click on a
 menu item; simply call
 
-Kotlin, Groovy:
+Kotlin:
 ```kotlin
 contextMenu._clickItemWithCaption("Save")
 contextMenu._clickItemWithID("save")   // since KT 1.3.19
@@ -1434,7 +1314,7 @@ it via the component it is attached to (see [Issue #20](https://github.com/mvysn
 This simulates the user right-clicking the component: it opens the menu (running its dynamic content
 generator so the menu is fully populated), clicks the item, then closes the menu again.
 
-Kotlin, Groovy:
+Kotlin:
 ```kotlin
 button._clickContextMenuItemWithCaption("Save")
 button._clickContextMenuItemWithID("save")
@@ -1461,7 +1341,7 @@ menu._close()
 
 It's very easy to click on a menu item; simply call
 
-Kotlin, Groovy:
+Kotlin:
 ```kotlin
 menuBar._clickItemWithCaption("Save")
 ```
@@ -1481,12 +1361,6 @@ Kotlin:
 ```kotlin
 _get<LoginOverlay>()._login("nbu", "nbusr123")
 _get<LoginOverlay>()._forgotPassword()  // simulate the "forgot password" click
-```
-
-Groovy:
-```groovy
-_get(LoginOverlay)._login("nbu", "nbusr123")
-_get(LoginOverlay)._forgotPassword()  // simulate the "forgot password" click
 ```
 
 Java:
@@ -1530,7 +1404,7 @@ expect(true) { isPrimary._value }
 See the `RouterLinkKt` class for a list of utility methods for the `RouterLink` component.
 Currently there's just one: `_click()` which simply calls `UI.navigate()` under the hood:
 
-kotlin, groovy:
+Kotlin:
 ```kotlin
 customersLink._click()
 ```
@@ -1573,9 +1447,9 @@ Java: static-import `HasValidationUtilsKt.*` to find these functions.
 ### Dialogs
 
 Use the `getAllDialogs()` global function to retrieve a list of all currently opened dialogs
-(for Java/Groovy it's `DialogUtilsKt.getAllDialogs()`; the function comes from [karibu-tools](https://github.com/mvysny/karibu-tools/)).
+(for Java it's `DialogUtilsKt.getAllDialogs()`; the function comes from [karibu-tools](https://github.com/mvysny/karibu-tools/)).
 
-Use `_expectNoDialogs()` to assert that there are no opened dialogs; for Java/Groovy it's
+Use `_expectNoDialogs()` to assert that there are no opened dialogs; for Java it's
 `LocatorJ._assertNoDialogs()`.
 
 ### Support for RadioButtonGroup
@@ -1688,11 +1562,6 @@ java.lang.IllegalArgumentException: No visible AddressPanel in MockUI[] matching
         ├── Checkbox[label='Primary Address', value='false']
         └── TextField[label='Street', value='']
 ```
-
-Groovy: Similar thing can be done by using the Groovy extension methods mechanism.
-Simply add the `setPrimary(boolean)` extension function to the `SearchSpec` class.
-See [Groovy Extension Modules Example](https://mrhaki.blogspot.com/2013/01/groovy-goodness-adding-extra-methods.html)
-for more details.
 
 ## Speed+Performance Optimizations
 
@@ -1863,11 +1732,6 @@ Kotlin:
 expect("bar") { currentResponse.mock.getCookie("foo").value }
 ```
 
-Groovy (since Karibu-Testing 1.1.21/1.2.1):
-```groovy
-expect("bar") { VaadinResponse.current.mock.getCookie("foo").value }
-```
-
 Java:
 ```java
 assertEquals("bar", UtilsKt.getMock(VaadinResponse.getCurrent()).getCookie("foo").getValue());
@@ -1902,7 +1766,7 @@ expectNotifications("Error")
 expectNoNotifications()
 ```
 
-For Java and Groovy, those functions are present in the `NotificationsKt` class.
+For Java, those functions are present in the `NotificationsKt` class.
 
 ## Preparing Mock Environment For `UI.init()`
 
@@ -1941,7 +1805,7 @@ fireShortcut(Key.SPACE, KeyModifier.CONTROL, KeyModifier.ALT)
 ```
 
 to fire a shortcut action registered under the key modifier of "Ctrl+Alt+Space".
-For Java/Groovy it's `ShortcutsKt.fireShortcut(Key.SPACE, KeyModifier.CONTROL, KeyModifier.ALT)`.
+For Java it's `ShortcutsKt.fireShortcut(Key.SPACE, KeyModifier.CONTROL, KeyModifier.ALT)`.
 
 Usually the app will use the shortcut to perform a click or focus, but you can also use `Shortcuts.addShortcutListener()`
 or Karibu-DSL's `currentUI.addShortcut(Ctrl + Alt + SPACE) {}` to run an arbitrary
@@ -1984,7 +1848,7 @@ test("InternalServerError shown properly") {
 }
 ```
 
-For Java/Groovy the function is located at `LocatorKt._expectInternalServerError()`.
+For Java the function is located at `LocatorKt._expectInternalServerError()`.
 
 # Support for Vaadin Pro Components
 
@@ -2014,8 +1878,6 @@ GridProKt._proedit(grid, person, it -> {
 });
 ```
 
-Groovy: unsupported at the moment.
-
 ## Confirm Dialog
 
 [Vaadin Confirm Dialog](https://vaadin.com/components/vaadin-confirm-dialog)
@@ -2027,13 +1889,6 @@ Kotlin:
 _get<ConfirmDialog>()._fireConfirm()
 _get<ConfirmDialog>()._fireCancel()
 _get<ConfirmDialog>()._fireReject()
-```
-
-Groovy (since KT 1.1.21 / 1.2.1):
-```groovy
-_get(ConfirmDialog)._fireConfirm()
-_get(ConfirmDialog)._fireCancel()
-_get(ConfirmDialog)._fireReject()
 ```
 
 Java:

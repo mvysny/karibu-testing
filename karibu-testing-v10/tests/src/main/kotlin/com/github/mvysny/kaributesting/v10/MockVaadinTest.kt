@@ -22,7 +22,6 @@ import com.vaadin.flow.component.notification.Notification
 import com.vaadin.flow.component.orderedlayout.VerticalLayout
 import com.vaadin.flow.component.page.ExtendedClientDetails
 import com.vaadin.flow.function.DeploymentConfiguration
-import com.vaadin.flow.internal.CurrentInstance
 import com.vaadin.flow.router.*
 import com.vaadin.flow.server.*
 import com.vaadin.flow.server.auth.AnonymousAllowed
@@ -33,7 +32,6 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
-import java.util.concurrent.locks.ReentrantLock
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.AfterEach
@@ -465,31 +463,6 @@ abstract class AbstractMockVaadinTests() {
             MockVaadin.clientRoundtrip()
             expect(false) { VaadinSession.getCurrent() === session }
             _get<WelcomeView>()
-        }
-
-        private fun onAnotherThreadHoldingTheLock(session: VaadinSession, block: () -> Unit) {
-            val lock = session.lockInstance as ReentrantLock
-            val holds: Int = lock.holdCount
-            val ui: UI = UI.getCurrent()
-            val failure = AtomicReference<Throwable>()
-            repeat(holds) { lock.unlock() }
-            try {
-                thread {
-                    lock.lock()
-                    try {
-                        CurrentInstance.setCurrent(ui)
-                        block()
-                    } catch (t: Throwable) {
-                        failure.set(t)
-                    } finally {
-                        CurrentInstance.clearAll()
-                        lock.unlock()
-                    }
-                }.join()
-            } finally {
-                repeat(holds) { lock.lock() }
-            }
-            failure.get()?.let { throw it }
         }
     }
 

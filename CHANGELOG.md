@@ -14,6 +14,11 @@ Baseline: 2.7.0. Changes prior to 2.7.0 are not documented here.
   new UI's first navigation (#217). Set it to run each action the way a library that hooks
   `ServerRpcHandler` does in production, e.g. as a UI fiber of vaadin-blocking-dialogs.
   `MockVaadin.runAsClientInvocation {}` runs the test's own calls into the app the same way.
+  **Migrating** tests that wrap helpers by hand, such as
+  `UIFibers.runUntilPark(() -> _click(button))`: install the interceptor and remove the wraps in
+  the same change. A helper called on a thread other than the test's is no invocation: it runs
+  its action as is, without the interceptor, and a reload or session close that the action
+  requests happens at once on that thread, which Karibu doesn't support.
 
 ### Changed
 

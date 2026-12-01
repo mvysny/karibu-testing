@@ -102,6 +102,16 @@ once, when a thread is created, while the new UI and session have to travel back
 and every thread a test creates, a pool's included, would keep strong references to old sessions
 past `tearDown()`.
 
+Why only the test's thread, the one holding those strong references, opens one for a simulated
+invocation: a helper called elsewhere, as inside a hand-made `UIFibers.runUntilPark { button._click() }`,
+may park mid-action. Its response then stayed open while the test carried on, swallowed the test's
+own F5, and carried it out on the parked thread once that resumed inside a later drain. So such a
+helper runs its action as is, and what the action requests happens at once on its thread,
+unsupported; the interceptor is how an action runs elsewhere. Why not keep that response and sort
+the requests instead: the test's F5 while a helper is parked and a fiber's reload while the test's
+own listener waits for it differ only in which thread owns the session, and ending a parked
+response from outside needs bookkeeping for the frame that later resumes.
+
 ## D_client_invocation_hook — Why does each simulated user action run through an interceptor rather than through Flow's `ServerRpcHandler`?
 
 Libraries such as vaadin-blocking-dialogs' listeners jar change how Flow dispatches each

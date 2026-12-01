@@ -1637,6 +1637,12 @@ A `Page.reload()` or `VaadinSession.close()` that a listener calls happens once 
 is over, as a browser reloads only once the response is out. Code after `reload()` in the same
 listener still sees the old UI.
 
+Call the helpers from the test itself, on the thread that ran `MockVaadin.setup()`, and let the
+interceptor move the action elsewhere; don't wrap a helper by hand, as in
+`UIFibers.runUntilPark(() -> _click(button))`. A helper called on another thread is no invocation:
+it runs the action as is, without the interceptor, and a reload or session close that the action
+requests happens at once on that thread, which Karibu doesn't support.
+
 ## Mocking Server Request End Properly
 
 Since Karibu-Testing runs in the same JVM as the server and there is no browser, the boundaries between the client and

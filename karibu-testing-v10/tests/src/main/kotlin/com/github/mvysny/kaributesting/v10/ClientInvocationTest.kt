@@ -24,6 +24,8 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.thread
 import kotlin.test.expect
@@ -60,6 +62,34 @@ val offThreadInterceptor: ClientInvocationInterceptor = ClientInvocationIntercep
     } finally {
         repeat(holds) { lock.lock() }
     }
+}
+
+/**
+ * Runs [block] on another thread holding the session lock with the current UI, and waits for it.
+ */
+fun onAnotherThreadHoldingTheLock(session: VaadinSession = VaadinSession.getCurrent(), block: () -> Unit) {
+    val lock = session.lockInstance as ReentrantLock
+    val holds: Int = lock.holdCount
+    val ui: UI = UI.getCurrent()
+    val failure = AtomicReference<Throwable>()
+    repeat(holds) { lock.unlock() }
+    try {
+        thread {
+            lock.lock()
+            try {
+                CurrentInstance.setCurrent(ui)
+                block()
+            } catch (t: Throwable) {
+                failure.set(t)
+            } finally {
+                CurrentInstance.clearAll()
+                lock.unlock()
+            }
+        }.join()
+    } finally {
+        repeat(holds) { lock.lock() }
+    }
+    failure.get()?.let { throw it }
 }
 
 abstract class AbstractClientInvocationTests {
@@ -246,6 +276,15 @@ abstract class AbstractClientInvocationTests {
             expect(listOf(UI.getCurrent())) { VaadinSession.getCurrent().uIs.toList() }
             _get<WelcomeView>()
         }
+
+        @Test fun `a reload from another thread that the listener waits for`() {
+            val ui = UI.getCurrent()
+            val button = Button().apply { addClickListener { onAnotherThreadHoldingTheLock { ui.page.reload() } } }
+            ui.add(button)
+            button._click()
+            expect(false) { UI.getCurrent() === ui }
+            _get<WelcomeView>()
+        }
     }
 
     @Nested inner class `on another thread, as a UI fiber` {
@@ -297,6 +336,68 @@ abstract class AbstractClientInvocationTests {
             UI.getCurrent().add(button)
             button._click()
             expect(false) { VaadinSession.getCurrent() === session }
+            _get<WelcomeView>()
+        }
+    }
+
+    /**
+     * A helper called on a thread other than the test's, as inside a hand-made
+     * `UIFibers.runUntilPark { button._click() }`.
+     */
+    @Nested inner class `a helper on another thread` {
+        @Test fun `is no invocation`() {
+            recordInvocations()
+            var clicked = 0
+            val button = Button().apply { addClickListener { clicked++ } }
+            UI.getCurrent().add(button)
+            onAnotherThreadHoldingTheLock { button._click() }
+            expect(1) { clicked }
+            expect(listOf()) { invocations }
+        }
+
+        @Test fun `the test's F5 while its listener is parked reloads at once`() {
+            val ui = UI.getCurrent()
+            val lock = VaadinSession.getCurrent().lockInstance as ReentrantLock
+            val parked = CountDownLatch(1)
+            val resume = CountDownLatch(1)
+            // parks as a UI fiber does: hands the lock back to the test thread until resumed
+            val button = Button().apply {
+                addClickListener {
+                    lock.unlock()
+                    parked.countDown()
+                    resume.await()
+                    lock.lock()
+                }
+            }
+            ui.add(button)
+            val holds: Int = lock.holdCount
+            val failure = AtomicReference<Throwable>()
+            repeat(holds) { lock.unlock() }
+            val clicker = thread {
+                lock.lock()
+                try {
+                    CurrentInstance.setCurrent(ui)
+                    button._click()
+                } catch (t: Throwable) {
+                    failure.set(t)
+                } finally {
+                    CurrentInstance.clearAll()
+                    lock.unlock()
+                }
+            }
+            parked.await()
+            repeat(holds) { lock.lock() }
+            try {
+                ui.page.reload()
+                expect(false, "F5 is a new user action") { UI.getCurrent() === ui }
+            } finally {
+                repeat(holds) { lock.unlock() }
+                resume.countDown()
+                clicker.join()
+                repeat(holds) { lock.lock() }
+            }
+            failure.get()?.let { throw it }
+            expect(false) { UI.getCurrent() === ui }
             _get<WelcomeView>()
         }
     }

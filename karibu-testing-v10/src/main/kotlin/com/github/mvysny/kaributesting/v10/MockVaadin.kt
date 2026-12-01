@@ -119,6 +119,18 @@ public object MockVaadin {
     }
 
     /**
+     * Whether a response is in progress on [session]; see [AfterResponse].
+     */
+    internal fun isResponding(session: VaadinSession): Boolean =
+        session.getAttribute(AfterResponse::class.java) != null
+
+    /**
+     * Whether the calling thread is the test's own for [session]: the one [setup] ran on, which
+     * holds the strong references to it.
+     */
+    internal fun ownsSession(session: VaadinSession): Boolean = strongRefSession.get() === session
+
+    /**
      * Reloads [ui], recording the reload instead while a response is in progress (see
      * [AfterResponse]).
      */
@@ -877,7 +889,8 @@ public object MockVaadin {
      * MockVaadin.runAsClientInvocation { UI.getCurrent().navigate(OrdersView::class.java) }
      * ```
      *
-     * Inside another invocation, [action] runs inline.
+     * Inside another invocation, [action] runs inline, and so it does on a thread other than the
+     * test's; see [ClientInvocationInterceptor].
      * @param target what the user acted on; see [ClientInvocation].
      */
     @JvmOverloads

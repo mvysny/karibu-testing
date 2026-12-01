@@ -59,7 +59,8 @@ lifecycle work hangs off, and it forks on `@PreserveOnRefresh`:
 
 **A simulated user action** (`ClientInvocation.kt`) runs Karibu's checks, then the rest as one
 `clientInvocation()` through `KaribuConfig.clientInvocationInterceptor`; a helper reached from
-inside it runs inline (`D_client_invocation_hook`). Each new UI's first navigation is one too, as in
+inside it runs inline (`D_client_invocation_hook`), and so does one called on a thread other than
+the test's while no response is in progress (`D_reload_after_response`). Each new UI's first navigation is one too, as in
 production (`R_flow_first_navigation`). Both an invocation and `runUIQueue`'s drain run inside
 `MockVaadin.respond()`, so a reload or a session close requested in either waits until the outermost
 has ended, then runs on its thread (`D_reload_after_response`).

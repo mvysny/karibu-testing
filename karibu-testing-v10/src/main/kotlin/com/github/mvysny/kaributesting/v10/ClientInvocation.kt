@@ -48,6 +48,12 @@ public class ClientInvocation(public val element: Element, public val name: Stri
  * The test's own calls into the app, such as `UI.navigate()`, pass through no Karibu helper; run
  * them with [MockVaadin.runAsClientInvocation].
  *
+ * Call the helpers on the test's thread, the one that ran [MockVaadin.setup], and let the
+ * interceptor move the action elsewhere. A helper called on another thread, such as inside a
+ * hand-made `UIFibers.runUntilPark { button._click() }`, is no invocation: it runs the action as
+ * is, and a reload or session close that the action requests happens at once on that thread,
+ * which Karibu doesn't support.
+ *
  * Any interceptor but [DIRECT] also turns a failure that the action hands to the session's
  * [ErrorHandler] instead of throwing, as `runUntilPark` and [com.vaadin.flow.component.UI.access]
  * do, into an exception thrown from the Karibu helper. A listener that calls the `ErrorHandler`
@@ -72,12 +78,15 @@ public fun interface ClientInvocationInterceptor {
 
 /**
  * Runs [action] as one [ClientInvocation] on [element] through
- * [KaribuConfig.clientInvocationInterceptor]; call it after Karibu's own checks. Inside another
- * invocation, or outside [MockVaadin], [action] runs inline.
+ * [KaribuConfig.clientInvocationInterceptor]; call it after Karibu's own checks. [action] runs
+ * inline inside another invocation, outside [MockVaadin], and on a thread other than the test's
+ * while no response is in progress.
  */
 internal fun clientInvocation(element: Element, name: String, action: () -> Unit) {
     val session: VaadinSession? = VaadinSession.getCurrent()
-    if (session == null || !session.hasLock()) {
+    // Only the test's thread opens a response: elsewhere, as in a UI fiber, the helper may park
+    // mid-action and leave the response open while the test carries on (D_reload_after_response).
+    if (session == null || !session.hasLock() || !MockVaadin.isResponding(session) && !MockVaadin.ownsSession(session)) {
         action()
         return
     }

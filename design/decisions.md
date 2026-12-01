@@ -84,6 +84,23 @@ The scope limit is inherent rather than provisional: a lost beacon is the only o
 causes a browserless double can produce at all — a frozen tab, a sleeping laptop and a throttled
 background tab cannot even be expressed here.
 
+## D_reload_after_drain — Why does a reload or session close that a `UI.access` task requests wait for the drain to end?
+
+Run inline, both failed: a task has no current `VaadinRequest` and gets the drainer's instances
+restored behind it, and a session close's own `runUIQueue` would nest in the drain with the lock held
+twice (`R_flow_access_drain`). So a background job's `ui.access { page.reload() }` threw, and so did
+a logout pushed from one. Production does neither at once either: the browser reloads once the
+response is out, and a closed session is only marked. So `runUIQueue` records both and carries them
+out after the drain, on its own thread; code after `reload()` in the task still sees the old UI.
+
+Why a session attribute rather than a ThreadLocal like the rest of `MockVaadin`'s state: a task's
+code may run on another thread holding the session lock, as a UI fiber resumed in the drain does, and
+must still find the record. Why not make those ThreadLocals inheritable: inheritance copies one way,
+once, when a thread is created, while the new UI and session have to travel back to the test thread;
+and every thread a test creates, a pool's included, would keep strong references to old sessions
+past `tearDown()`. A reload from a listener during `_click()`, or from the test itself, still happens
+at once: nothing yet marks where a simulated invocation ends.
+
 ## D_mock_browser_tabs — Why do multiple browser tabs live on a `MockBrowser` façade keyed by `window.name`?
 
 `MockVaadin.setup()` created exactly one `UI` and `createUI` was `internal`, so a second tab was

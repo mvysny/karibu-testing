@@ -13,6 +13,13 @@ Baseline: 2.7.0. Changes prior to 2.7.0 are not documented here.
   the last release that ships them. Their code lives on, unmaintained, in
   [karibu-testing-groovy](https://github.com/mvysny/karibu-testing-groovy), under new coordinates.
 
+### Fixed
+
+- `Page.reload()` and `VaadinSession.close()` called from a `UI.access` task, such as a background
+  job's reload or a logout pushed from one, no longer fail inside `MockVaadin.clientRoundtrip()`.
+  They now happen once the access queue is drained, as a browser reloads only once the response is
+  out, so code after `reload()` in the same task still sees the old UI.
+
 ## [2.7.3] - 2026-09-16
 
 ### Added

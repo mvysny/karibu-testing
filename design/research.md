@@ -63,6 +63,19 @@ against the one above and cut what the provenance markers already carry.
   throttled background tab all reach the reap by the same elapsed-time route. **[src, verified
   2026-07-06]**
 
+## R_flow_access_drain — what a `UI.access` task runs with
+
+- `VaadinSession.unlock()` drains the access queue only on the ultimate release (hold count 1),
+  through `VaadinService.runPendingAccessTasks()`, before the lock is actually let go. **[src,
+  verified 2026-12-01, flow-server 25.3.7]**
+- `runPendingAccessTasks()` runs each task with every `CurrentInstance` cleared and only the
+  session and its service set — no `VaadinRequest` — and restores the drainer's instances once the
+  queue is empty. **[src, verified 2026-12-01, flow-server 25.3.7]**
+- A `UI.access` task runs holding the session lock twice. **[verified 2026-12-01, flow-server
+  25.3.7]**
+- `Page.reload()` only queues `window.location.reload()`; `VaadinSession.close()` only sets the
+  state to `CLOSING`. **[src, verified 2026-12-01, flow-server 25.3.7]**
+
 ## R_flow_service_event_bus — where `VaadinService`'s session-init and service-destroy listeners live
 
 - Through 25.2 they are two private `VaadinService` fields, `sessionInitListeners` (a list) and

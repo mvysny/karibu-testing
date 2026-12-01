@@ -22,6 +22,7 @@ import com.vaadin.flow.component.notification.Notification
 import com.vaadin.flow.component.orderedlayout.VerticalLayout
 import com.vaadin.flow.component.page.ExtendedClientDetails
 import com.vaadin.flow.function.DeploymentConfiguration
+import com.vaadin.flow.internal.CurrentInstance
 import com.vaadin.flow.router.*
 import com.vaadin.flow.server.*
 import com.vaadin.flow.server.auth.AnonymousAllowed
@@ -32,6 +33,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.locks.ReentrantLock
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import jakarta.servlet.http.Cookie
 import org.junit.jupiter.api.AfterEach
@@ -401,6 +403,93 @@ abstract class AbstractMockVaadinTests() {
             val viewInstance = _get<PreserveOnRefreshView>()
             UI.getCurrent().page.reload()
             expect(true) { viewInstance === _get<PreserveOnRefreshView>() }
+        }
+
+        @Test fun `page reload from a UI-access task re-creates the UI`() {
+            val ui = UI.getCurrent()
+            val session = VaadinSession.getCurrent()
+            var uiAfterReload: UI? = null
+            ui.access {
+                ui.page.reload()
+                uiAfterReload = UI.getCurrent()
+            }
+            MockVaadin.clientRoundtrip()
+            expect(ui, "the browser reloads only once the response is out") { uiAfterReload }
+            expect(false) { UI.getCurrent() === ui }
+            expect(true) { ui.isClosing }
+            expect(true) { VaadinSession.getCurrent() === session }
+            _get<WelcomeView>()
+        }
+
+        @Test fun `session close from a UI-access task opens a new session`() {
+            val ui = UI.getCurrent()
+            val session = VaadinSession.getCurrent()
+            ui.access { session.close() }
+            MockVaadin.clientRoundtrip()
+            expect(false) { VaadinSession.getCurrent() === session }
+            expect(false) { UI.getCurrent() === ui }
+            expect(true) { UI.getCurrent().session === VaadinSession.getCurrent() }
+            _get<WelcomeView>()
+        }
+
+        @Test fun `logout from a UI-access task - session close then page reload`() {
+            val ui = UI.getCurrent()
+            val session = VaadinSession.getCurrent()
+            ui.access {
+                session.close()
+                ui.page.reload()
+            }
+            MockVaadin.clientRoundtrip()
+            expect(false) { VaadinSession.getCurrent() === session }
+            expect(listOf(UI.getCurrent())) { VaadinSession.getCurrent().uIs.toList() }
+            _get<WelcomeView>()
+        }
+
+        /**
+         * The shape of a UI fiber resumed in a drain: the task's code runs on another thread,
+         * which holds the session lock meanwhile.
+         */
+        @Test fun `page reload from another thread holding the lock during the drain`() {
+            val ui = UI.getCurrent()
+            val session = VaadinSession.getCurrent()
+            ui.access { onAnotherThreadHoldingTheLock(session) { ui.page.reload() } }
+            MockVaadin.clientRoundtrip()
+            expect(false) { UI.getCurrent() === ui }
+            expect(true) { ui.isClosing }
+            _get<WelcomeView>()
+        }
+
+        @Test fun `session close from another thread holding the lock during the drain`() {
+            val session = VaadinSession.getCurrent()
+            UI.getCurrent().access { onAnotherThreadHoldingTheLock(session) { session.close() } }
+            MockVaadin.clientRoundtrip()
+            expect(false) { VaadinSession.getCurrent() === session }
+            _get<WelcomeView>()
+        }
+
+        private fun onAnotherThreadHoldingTheLock(session: VaadinSession, block: () -> Unit) {
+            val lock = session.lockInstance as ReentrantLock
+            val holds: Int = lock.holdCount
+            val ui: UI = UI.getCurrent()
+            val failure = AtomicReference<Throwable>()
+            repeat(holds) { lock.unlock() }
+            try {
+                thread {
+                    lock.lock()
+                    try {
+                        CurrentInstance.setCurrent(ui)
+                        block()
+                    } catch (t: Throwable) {
+                        failure.set(t)
+                    } finally {
+                        CurrentInstance.clearAll()
+                        lock.unlock()
+                    }
+                }.join()
+            } finally {
+                repeat(holds) { lock.lock() }
+            }
+            failure.get()?.let { throw it }
         }
     }
 

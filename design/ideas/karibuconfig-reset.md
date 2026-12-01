@@ -106,6 +106,7 @@ because `@BeforeEach` re-applies them every test.
 | `unloadBeaconTiming` | `EAGER` | reset (test-scoped) | Per-test F5 scenarios. Leak is mostly harmless (default == old behavior) but it's one more flag on the pile. |
 | `testingLifecycleHook` | `.default` | **do not reset → move to `KaribuSPI`** | Wiring. KDoc promotes install-once-globally. |
 | `pendingJavascriptInvocationHandlers` | empty list | **do not reset → move to `KaribuSPI`** | Wiring. Also raises mutable-collection reset semantics (clear-in-place vs. replace-reference). |
+| `clientInvocationInterceptor` (proposed, `client-invocation-hook.md`) | runs the action as is | **do not reset → move to `KaribuSPI`** | Wiring, installed once per suite (e.g. `UIFibers::runUntilPark`). The third wiring field: strengthens the case for `KaribuSPI`. |
 
 ## Open topics to resolve when this is picked up
 

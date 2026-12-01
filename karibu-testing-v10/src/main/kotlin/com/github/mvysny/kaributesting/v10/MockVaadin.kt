@@ -63,6 +63,61 @@ public object MockVaadin {
         "com.github.mvysny.kaributesting.v10.unloadBeaconLost"
 
     /**
+     * The page reloads and the session close that [UI.access] tasks request while [runUIQueue]
+     * drains them. [runUIQueue] carries them out once the drain is over, on its own thread, as a
+     * browser reloads only once the response is out.
+     *
+     * ## Implementation notes
+     * Carrying them out inside the drain fails: Flow runs the tasks with every `CurrentInstance`
+     * cleared (no `VaadinRequest`) and restores the old ones afterwards, and a session close's own
+     * drain would nest. Held as a session attribute rather than in a ThreadLocal, because a task's
+     * code may run on another thread holding the session lock, as a UI fiber does.
+     */
+    private class AfterDrain {
+        val reloads: MutableMap<UI, () -> UI> = linkedMapOf()
+        /**
+         * The closed session's UI factory; the browser's reload then lands in a fresh session,
+         * which makes [reloads] moot.
+         */
+        var sessionClose: (() -> UI)? = null
+
+        fun carryOut(session: VaadinSession) {
+            val uiFactory: (() -> UI)? = sessionClose
+            if (uiFactory != null) {
+                afterSessionClose(session, uiFactory)
+                return
+            }
+            reloads.forEach { (ui, uiFactory) -> reload(ui, uiFactory, session) }
+        }
+    }
+
+    /**
+     * Reloads [ui], recording the reload instead when [runUIQueue] is draining [session]'s queue
+     * (see [AfterDrain]).
+     */
+    internal fun requestReload(ui: UI, uiFactory: () -> UI, session: VaadinSession) {
+        val afterDrain: AfterDrain? = session.getAttribute(AfterDrain::class.java)
+        if (afterDrain != null) {
+            afterDrain.reloads[ui] = uiFactory
+        } else {
+            reloadCurrentUI(uiFactory, session)
+        }
+    }
+
+    /**
+     * Reloads [ui], which needn't be the current one; the current UI stays current unless it was
+     * [ui], in which case [ui]'s successor becomes current.
+     */
+    private fun reload(ui: UI, uiFactory: () -> UI, session: VaadinSession) {
+        val focused: UI? = UI.getCurrent()
+        UI.setCurrent(ui)
+        reloadCurrentUI(uiFactory, session)
+        if (focused != null && focused !== ui) {
+            focusUI(focused)
+        }
+    }
+
+    /**
      * Mocks Vaadin for the current test method:
      * ```
      * MockVaadin.setup(Routes().autoDiscoverViews("com.myapp"))
@@ -730,11 +785,19 @@ public object MockVaadin {
      * you're checking that your app's background jobs have their failures handled correctly. Note:
      * `true` only takes effect when a non-[DefaultErrorHandler] [VaadinSession.errorHandler] is
      * installed; otherwise Karibu still fails the test so the exception isn't silently swallowed.
+     *
+     * A [Page.reload] or [VaadinSession.close] that a task calls happens after all tasks have run,
+     * as a browser reloads only once the response is out: code after `reload()` in the task still
+     * sees the old UI.
      * @throws IllegalStateException if the environment is not mocked
      */
     @JvmOverloads
     @JvmStatic
     public fun runUIQueue(propagateExceptionToHandler: Boolean = false, session: VaadinSession = VaadinSession.getCurrent()) {
+        // make sure the lock is held exactly once, otherwise the session.unlock() won't
+        // process all Runnables registered via ui.access()
+        expect(1) { (session.lockInstance as ReentrantLock).holdCount }
+
         // we need to set up UI error handler which will be notified for every exception thrown out of the acccess{} block
         // otherwise the exceptions would simply be logged but unlock() wouldn't fail.
         val errors: MutableList<Throwable> = mutableListOf<Throwable>()
@@ -751,21 +814,22 @@ public object MockVaadin {
             }
         }
 
+        val afterDrain = AfterDrain()
+        session.setAttribute(AfterDrain::class.java, afterDrain)
         try {
-            // make sure the lock is held exactly once, otherwise the session.unlock() won't
-            // process all Runnables registered via ui.access()
-            expect(1) { (session.lockInstance as ReentrantLock).holdCount }
             session.unlock()  // this will process all Runnables registered via ui.access()
             // lock the session back, so that the test can continue running as-if in the UI thread.
             session.lock()
         } finally {
             session.errorHandler = oldErrorHandler
+            session.setAttribute(AfterDrain::class.java, null)
         }
 
         if (errors.isNotEmpty()) {
             errors.drop(1).forEach { errors[0].addSuppressed(it) }
             throw errors[0]
         }
+        afterDrain.carryOut(session)
     }
 
     /**
@@ -794,6 +858,11 @@ public object MockVaadin {
         // the previous UI instance which is still attached to the session. And it blows.
 
         if (!currentlyClosingSession.get()) {
+            val afterDrain: AfterDrain? = session.getAttribute(AfterDrain::class.java)
+            if (afterDrain != null) {
+                afterDrain.sessionClose = uiFactory
+                return
+            }
             // Vaadin 20.0.5+: closing session also clears the wrapped VaadinSession.getSession().
             // Acquire the wrapped session beforehand.
             val mockSession: FakeHttpSession = session.fake
@@ -897,7 +966,7 @@ private class MockPage(private val ui: UI, private val uiFactory: () -> UI, priv
     override fun reload() {
         // recreate the UI on reload(), to simulate browser's F5
         super.reload()
-        MockVaadin.reloadCurrentUI(uiFactory, session)
+        MockVaadin.requestReload(ui, uiFactory, session)
     }
 
     /**

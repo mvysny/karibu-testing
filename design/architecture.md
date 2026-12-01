@@ -57,6 +57,9 @@ lifecycle work hangs off, and it forks on `@PreserveOnRefresh`:
   lands at all — is `KaribuConfig.unloadBeaconTiming`; an undelivered beacon leaves the old UI
   lingering until `reapInactiveUIs()` (`D_reap_inactive_uis`).
 
+Requested from a `UI.access` task, a reload or a session close waits until `runUIQueue` has drained
+the queue, then runs on the drainer's thread (`D_reload_after_drain`).
+
 There is no time axis anywhere in this: every step happens because a test called something.
 
 ## The test battery

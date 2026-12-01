@@ -5,6 +5,8 @@ All notable changes to Karibu-Testing are documented here. The format is based o
 
 Baseline: 2.7.0. Changes prior to 2.7.0 are not documented here.
 
+## [Unreleased] (2.8.1)
+
 ## [2.8.0] - 2026-12-01
 
 ### Added

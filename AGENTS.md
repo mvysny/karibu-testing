@@ -65,7 +65,7 @@ Every fact lives in exactly one of these; the others link to it.
 - `./gradlew :karibu-testing-v24:testrun-stable-webapp:test` — one environment. Substitute another runner name.
 - `./gradlew :karibu-testing-v24:testrun-stable-webapp:test --tests "AllTests.flow-build-info-json exists"` — one test.
 - `design/verify_design_tripwires.sh` — the doc-layer checks alone.
-- CI (`.github/workflows/gradle.yml`) runs that bare `./gradlew` on JDK 21 and 25 across Linux, macOS and Windows, plus a `design-docs` job for the tripwires. JDK 21 is the minimum, enforced in `build.gradle.kts`.
+- CI (`.github/workflows/gradle.yml`) runs that bare `./gradlew` on JDK 21 and 25 across Linux and Windows, plus a `design-docs` job for the tripwires. JDK 21 is the minimum, enforced in `build.gradle.kts`.
 
 ## Skills this project follows
 

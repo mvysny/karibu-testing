@@ -282,6 +282,26 @@ existing build file for a cosmetic gain. The cost we carry is that the name read
 to anyone who has not been told otherwise, which is why the compatibility chart at the top of
 `karibu-testing-v10/README.md` outranks any `v24` in a module name.
 
+## D_classgraph_4x — Why does Karibu stay on ClassGraph 4.x when 5 and 6 are out?
+
+ClassGraph serves one function, `Routes.autoDiscoverViews()`. What it buys there is finding the
+classpath under every test runner (Surefire's manifest-only jar, IntelliJ's shortened command line,
+Gradle workers, the module path) and matching on bytecode without loading every class. 6.x needs
+JDK 25, above our JDK 21 floor, and 5.x is an interim line with the same rewritten API
+(`R_classgraph_lines`): porting to it buys nothing for a single scan and ties us to a line promised
+only "for the near future". So we stay on 4.x until JDK 25 is the floor, then port straight to 6.
+
+Why not shade and relocate 4.x, as Copilot does: it ends version conflicts for good, but costs a
+shadow plugin, a rewritten POM and a fatter jar, against a conflict nobody has reported. It is the
+fallback if one is. Why not a hand-rolled JDK scanner: it drops the dependency, but loads every
+class in the scanned package, turns the whole-classpath scan into a slow and fragile one, and makes
+the test-runner edge cases ours to maintain.
+
+The cost we carry is that conflict. ClassGraph has been Karibu's own dependency since 2018, and no
+Vaadin runtime artifact brings it in, so only a third-party library can put 5.x or 6.x on a
+consumer's test classpath. If its version wins the resolution, `autoDiscoverViews()` fails with a
+linkage error such as `NoSuchMethodError`.
+
 ## D_groovy_moved_out — Why does Karibu-Testing ship no Groovy modules since 2.7.4?
 
 `karibu-testing-v10-groovy` and `karibu-testing-v10-pro-groovy` shipped with every release up to

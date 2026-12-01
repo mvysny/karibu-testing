@@ -1,4 +1,4 @@
-# Research — Vaadin Flow's server-side internals, plus Spring Security and Gradle where the build leans on them
+# Research — Vaadin Flow's server-side internals, plus Spring Security, ClassGraph and Gradle where Karibu leans on them
 
 What the things we don't own actually do. About *them*, never us: a sentence starting "we chose"
 is a `D_`. `## R_<slug> — <title>`, one claim per bullet, one provenance marker per claim —
@@ -148,3 +148,17 @@ against the one above and cut what the provenance markers already carry.
   **[verified 2026-07-07]**
 - `archivesName` is not part of the identity: overriding it leaves both the identity and the cycle
   exactly as they were. **[verified 2026-07-07]**
+
+## R_classgraph_lines — ClassGraph 5 and 6 rewrote the 4.x API, and Vaadin's runtime brings none of them
+
+- 5.0.0 is a rewrite of the API, neither source- nor binary-compatible with 4.x; 6.x has the same
+  API as 5.x. The most important fixes found during the rewrite were backported to 4.x. **[docs]**
+  (5.0.0 release notes)
+- 6.x is the mainline and needs JDK 25+; 5.x is an interim line for JDK 17–24, kept in sync with 6
+  "for the near future". **[docs]** (6.0.2 / 5.0.2 release notes, 2026-11-05)
+- No `flow-server` (1.0.0 through 25.3.9) or `vaadin-dev-server` (23.3.0 through 25.3.9) POM
+  depends on ClassGraph. In the battery's runtime classpath, on both 25.3.7 and 25.4.0-beta4,
+  `karibu-testing-v10` is its only source. **[verified 2026-12-01]**
+- In Vaadin 25.3 it appears only in `flow-plugin-base` (the Maven/Gradle plugin, 4.8.195), Hilla's
+  `hilla-typescript-generator` (4.8.184), and Copilot, which shades and relocates it to
+  `com.vaadin.copilot.shaded.classgraph`. **[verified 2026-12-01, 25.3.7]**

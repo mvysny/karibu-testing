@@ -28,7 +28,7 @@ if (JavaVersion.current() < JavaVersion.VERSION_21) {
 
 allprojects {
     group = "com.github.mvysny.kaributesting"
-    version = "2.8.0-SNAPSHOT"
+    version = "2.8.0"
     repositories {
         mavenCentral()
         maven(url = "https://maven.vaadin.com/vaadin-addons")

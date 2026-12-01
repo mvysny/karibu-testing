@@ -20,6 +20,7 @@ Compatibility chart:
 | **2.4.x**              | **yes**    | Java 17+                  | Vaadin 24.8+ but not Vaadin 25+                      |
 | 2.5.x              | DO NOT USE    | Java 17+                  | Supposed to support both Vaadin 24 and 25 but that's not possible |
 | **2.6.x**              | **yes**    | Java 17+                  | Vaadin 25+                                           |
+| **2.8.x**              | **yes**    | Java 21+                  | Vaadin 25+                                           |
 
 To start, just add the following lines into your Gradle `build.gradle` file:
 

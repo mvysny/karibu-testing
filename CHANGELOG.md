@@ -5,7 +5,7 @@ All notable changes to Karibu-Testing are documented here. The format is based o
 
 Baseline: 2.7.0. Changes prior to 2.7.0 are not documented here.
 
-## [Unreleased] (2.8.0)
+## [2.8.0] - 2026-12-01
 
 ### Added
 
@@ -41,6 +41,20 @@ Baseline: 2.7.0. Changes prior to 2.7.0 are not documented here.
   out, so code after `reload()` in the same task still sees the old UI.
 - `Upload._upload()` with a `Receiver`, `_uploadFail()` and an `UploadHandler` upload that fails now
   fire `AllFinishedEvent` too, as the browser's `upload-success` or `upload-error` does.
+- `fireShortcut()` and `_fireShortcut()` work on Vaadin 25.4, which dropped
+  `ShortcutRegistration.generateEventKeyFilter()` and filters keydown through a declared DOM event
+  filter instead.
+- `LitRenderer` helpers such as `_getPresentationHtml()` no longer render empty cells for
+  `TreeGrid`'s hierarchy column and `VirtualList.setRenderer(ValueProvider)` on Vaadin 25.4, which
+  builds those renderers from a `CompiledLitTemplate`.
+- `toPrettyString()` output stays the same on Vaadin 25.4: a component whose `innerHTML` is dumped
+  no longer repeats its text as `text=`, and `ListDataProvider` / `TreeDataProvider` keep their
+  repeatable formatting instead of Flow's new `toString()` with the identity hash code.
+
+### Dependencies
+
+- Vaadin 25.3.7, Kotlin 2.4.21, Gradle 9.9.3.
+- `karibu-testing-v10-spring`: Spring Boot 4.2.0, Spring Security 7.2.0, matching Vaadin Spring 25.3.9.
 
 ## [2.7.3] - 2026-09-16
 

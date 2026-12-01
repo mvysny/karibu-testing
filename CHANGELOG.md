@@ -7,6 +7,21 @@ Baseline: 2.7.0. Changes prior to 2.7.0 are not documented here.
 
 ## [Unreleased] (2.7.4)
 
+### Added
+
+- `KaribuConfig.clientInvocationInterceptor` runs around every simulated client-to-server
+  invocation: `_click()`, `_value = ...`, a grid row or menu item click, a router link click, each
+  new UI's first navigation (#217). Set it to run each action the way a library that hooks
+  `ServerRpcHandler` does in production, e.g. as a UI fiber of vaadin-blocking-dialogs.
+  `MockVaadin.runAsClientInvocation {}` runs the test's own calls into the app the same way.
+
+### Changed
+
+- A `Page.reload()` or `VaadinSession.close()` that a listener calls during a Karibu user action
+  now happens once the action is over, as a browser reloads only once the response is out. After
+  `_click()` the test sees the new UI as before, but code after `reload()` in the same listener
+  now sees the old UI, as in production.
+
 ### Removed
 
 - The Groovy modules, `karibu-testing-v10-groovy` and `karibu-testing-v10-pro-groovy`. 2.7.3 is
@@ -19,6 +34,8 @@ Baseline: 2.7.0. Changes prior to 2.7.0 are not documented here.
   job's reload or a logout pushed from one, no longer fail inside `MockVaadin.clientRoundtrip()`.
   They now happen once the access queue is drained, as a browser reloads only once the response is
   out, so code after `reload()` in the same task still sees the old UI.
+- `Upload._upload()` with a `Receiver`, `_uploadFail()` and an `UploadHandler` upload that fails now
+  fire `AllFinishedEvent` too, as the browser's `upload-success` or `upload-error` does.
 
 ## [2.7.3] - 2026-09-16
 

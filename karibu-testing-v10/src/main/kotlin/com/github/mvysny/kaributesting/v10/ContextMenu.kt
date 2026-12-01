@@ -187,12 +187,14 @@ public fun MenuItem._click() {
 private fun MenuItem._click(parentMap: Map<MenuItemBase<*, *, *>, Component>) {
     checkMenuItemVisible(this, parentMap)
     checkMenuItemEnabled(this, parentMap)
-    // toggle the isChecked first, so that the click event receives the most current value.
-    // https://github.com/mvysny/karibu-testing/issues/126
-    if (isCheckable) {
-        isChecked = !isChecked
+    clientInvocation(element, "click") {
+        // toggle the isChecked first, so that the click event receives the most current value.
+        // https://github.com/mvysny/karibu-testing/issues/126
+        if (isCheckable) {
+            isChecked = !isChecked
+        }
+        _fireEvent(ClickEvent<MenuItem>(this, true, 0, 0, 0, 0, 1, 1, false, false, false, false))
     }
-    _fireEvent(ClickEvent<MenuItem>(this, true, 0, 0, 0, 0, 1, 1, false, false, false, false))
 }
 
 /**
@@ -285,7 +287,15 @@ public val SubMenuBase<*, *, *>._menuManager: MenuManager<*, *, *> get() = __Sub
  * Opens or closes the menu. Fires the [ContextMenuBase.OpenedChangeEvent].
  */
 public fun ContextMenu.setOpened(opened: Boolean) {
-    element.setProperty("opened", opened)
+    _syncOpened(opened)
+}
+
+/**
+ * Sets the `opened` property as the browser's property sync does, firing the
+ * [ContextMenuBase.OpenedChangeEvent] as a [ClientInvocation].
+ */
+private fun ContextMenuBase<*, *, *>._syncOpened(opened: Boolean) {
+    clientInvocation(element, "opened-changed") { element.setProperty("opened", opened) }
 }
 
 /**
@@ -319,7 +329,7 @@ public fun <T> GridContextMenu<T>.setOpened(opened: Boolean, gridItem: T?, colum
             fail("The dynamic content handler returned false signalling the menu should not open:\n${toPrettyTree()}")
         }
     }
-    element.setProperty("opened", opened)
+    _syncOpened(opened)
     if (!opened) {
         // detach the menu again (it was attached to the UI by the before-open event on open)
         _fireClosed()
@@ -423,7 +433,7 @@ public fun <T> Grid<T>._openContextMenu(item: T?, column: Grid.Column<T>? = null
         else -> fail("Multiple GridContextMenus are attached to ${toPrettyString()}; this is unsupported:\n${toPrettyTree()}")
     }
     // fire the ContextMenuBase.OpenedChangeEvent
-    menu.element.setProperty("opened", true)
+    menu._syncOpened(true)
     return menu
 }
 
@@ -432,7 +442,7 @@ public fun <T> Grid<T>._openContextMenu(item: T?, column: Grid.Column<T>? = null
  * `opened-changed` event with `false` and detaches the menu from the UI.
  */
 public fun ContextMenuBase<*, *, *>._close() {
-    element.setProperty("opened", false)
+    _syncOpened(false)
     _fireClosed()
 }
 

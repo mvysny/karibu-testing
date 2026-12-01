@@ -64,6 +64,21 @@ public object KaribuConfig {
     public var testingLifecycleHook: TestingLifecycleHook = TestingLifecycleHook.default
 
     /**
+     * Runs around every simulated client-to-server invocation; see [ClientInvocationInterceptor].
+     * Set it once for the test suite. To add to one that another library has set, wrap it:
+     *
+     * ```
+     * val next = KaribuConfig.clientInvocationInterceptor
+     * KaribuConfig.clientInvocationInterceptor = ClientInvocationInterceptor { invocation, proceed ->
+     *     log.info("$invocation")
+     *     next.intercept(invocation, proceed)
+     * }
+     * ```
+     */
+    @JvmStatic
+    public var clientInvocationInterceptor: ClientInvocationInterceptor = ClientInvocationInterceptor.DIRECT
+
+    /**
      * Called by default from [TestingLifecycleHook.handlePendingJavascriptInvocations].
      * You can register your custom handlers here; they can decide to
      * * ignore the call and do nothing;

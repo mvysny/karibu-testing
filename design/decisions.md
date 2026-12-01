@@ -84,22 +84,45 @@ The scope limit is inherent rather than provisional: a lost beacon is the only o
 causes a browserless double can produce at all — a frozen tab, a sleeping laptop and a throttled
 background tab cannot even be expressed here.
 
-## D_reload_after_drain — Why does a reload or session close that a `UI.access` task requests wait for the drain to end?
+## D_reload_after_response — Why does a reload or session close that app code requests wait until Karibu's simulated response is over?
 
-Run inline, both failed: a task has no current `VaadinRequest` and gets the drainer's instances
-restored behind it, and a session close's own `runUIQueue` would nest in the drain with the lock held
-twice (`R_flow_access_drain`). So a background job's `ui.access { page.reload() }` threw, and so did
-a logout pushed from one. Production does neither at once either: the browser reloads once the
-response is out, and a closed session is only marked. So `runUIQueue` records both and carries them
-out after the drain, on its own thread; code after `reload()` in the task still sees the old UI.
+Run inline from a `UI.access` task, both failed: a task has no current `VaadinRequest` and gets the
+drainer's instances restored behind it, and a session close's own `runUIQueue` would nest in the
+drain with the lock held twice (`R_flow_access_drain`). Run inline from a listener, they switched
+`UI.getCurrent()` mid-listener, so its remaining code ran against the new UI; and in a UI fiber they
+could not run at all, since building the new UI unlocks the session. Production does neither at
+once: the browser reloads once the response is out, and a closed session is only marked. So Karibu
+records both while a drain or a simulated invocation runs, and carries them out once the outermost
+one ends, on its own thread. Called by the test itself, they still happen at once.
 
-Why a session attribute rather than a ThreadLocal like the rest of `MockVaadin`'s state: a task's
-code may run on another thread holding the session lock, as a UI fiber resumed in the drain does, and
-must still find the record. Why not make those ThreadLocals inheritable: inheritance copies one way,
+Why a session attribute rather than a ThreadLocal like the rest of `MockVaadin`'s state: the
+requesting code may run on another thread holding the session lock, as a UI fiber does, and must
+still find the record. Why not make those ThreadLocals inheritable: inheritance copies one way,
 once, when a thread is created, while the new UI and session have to travel back to the test thread;
 and every thread a test creates, a pool's included, would keep strong references to old sessions
-past `tearDown()`. A reload from a listener during `_click()`, or from the test itself, still happens
-at once: nothing yet marks where a simulated invocation ends.
+past `tearDown()`.
+
+## D_client_invocation_hook — Why does each simulated user action run through an interceptor rather than through Flow's `ServerRpcHandler`?
+
+Libraries such as vaadin-blocking-dialogs' listeners jar change how Flow dispatches each
+client-to-server invocation by hooking `ServerRpcHandler`; Karibu fires listeners directly, so the
+hook never ran in a test ([#217](https://github.com/mvysny/karibu-testing/issues/217)). The beacon
+solved that class of problem by driving the real handler (`D_unload_beacon_via_rpc_handler`), but
+user actions don't fit that road: `_setValue` would need each field's client-side value form,
+`_fireEvent` takes any Java event, which would have to be turned back into JSON through its
+`@EventData`, and a detached component, which tests click all the time, has no state node. A project
+would configure a hook for the rest anyway, so the hook is the mechanism.
+
+Why not `TestingLifecycleHook`'s before/after-lookup pair: it brackets lookups, not actions, and a
+pair can't hand the action to a fiber running elsewhere. Why one field and not a list: `tearDown()`
+resets nothing, so a list filled from `@BeforeEach` would wrap each action once per earlier test.
+Why each helper wraps itself after its checks rather than the primitives underneath: helpers call
+each other (`_click` → `_fireDomEvent` → `Element._fireDomEvent`), so that would wrap twice and put
+the checks inside. The nesting guard is on the session, not a ThreadLocal, since the action may run
+on a fiber's thread. Why the `ErrorHandler` swap only for a non-default interceptor: with `DIRECT`
+an exception escapes on its own, and the swap would fail apps whose listeners call the handler on
+purpose. Not invocations: the upload request's events (`R_upload_event_sources`), `_editItem` (the
+app's own `editItem` call) and housekeeping that models no RPC, such as `Notification._close()`.
 
 ## D_mock_browser_tabs — Why do multiple browser tabs live on a `MockBrowser` façade keyed by `window.name`?
 

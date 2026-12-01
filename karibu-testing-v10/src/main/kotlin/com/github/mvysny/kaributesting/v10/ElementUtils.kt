@@ -7,10 +7,12 @@ import com.vaadin.flow.dom.Element
 import com.vaadin.flow.internal.nodefeature.ElementListenerMap
 
 /**
- * Fires a DOM [event] on this element.
+ * Fires a DOM [event] on this element, as a [ClientInvocation].
  */
 public fun Element._fireDomEvent(event: DomEvent) {
-    node.getFeature(ElementListenerMap::class.java).fireEvent(event)
+    clientInvocation(this, event.type) {
+        node.getFeature(ElementListenerMap::class.java).fireEvent(event)
+    }
 }
 
 /**

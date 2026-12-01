@@ -321,7 +321,7 @@ public fun <T : Any> Grid<T>._clickRenderer(rowIndex: Int, columnKey: String) {
     val item: T = _get(rowIndex)
     if (renderer is ClickableRenderer<*>) {
         @Suppress("UNCHECKED_CAST")
-        (renderer as ClickableRenderer<T>).onClick(item)
+        clientInvocation(element, "click") { (renderer as ClickableRenderer<T>).onClick(item) }
     } else if (renderer is ComponentRenderer<*, *>) {
         val component: Component =
             (renderer as ComponentRenderer<*, T>).createComponent(item)
@@ -697,12 +697,13 @@ public fun <T> Grid<T>.sort(vararg sortOrder: QuerySortOrder) {
  */
 public fun <T> Grid<T>._sort(vararg sortOrder: QuerySortOrder) {
     _expectEditableByUser()
-    sort(sortOrder.map {
+    val order: List<GridSortOrder<T>> = sortOrder.map {
         GridSortOrder(
             _getColumnByKey(it.sorted),
             it.direction
         )
-    })
+    }
+    clientInvocation(element, "sorter-changed") { sort(order) }
 }
 
 /**
@@ -717,7 +718,8 @@ public fun <T> Grid<T>._sortByKey(columnKey: String, direction: SortDirection) {
  */
 public fun <T> Grid<T>._sortByHeader(header: String, direction: SortDirection) {
     _expectEditableByUser()
-    sort(listOf(GridSortOrder(_getColumnByHeader(header), direction)))
+    val order: List<GridSortOrder<T>> = listOf(GridSortOrder(_getColumnByHeader(header), direction))
+    clientInvocation(element, "sorter-changed") { sort(order) }
 }
 
 /**
@@ -766,11 +768,14 @@ public fun <T : Any> Grid<T>._clickItem(
     val item: T = _get(rowIndex)
     if (selectionMode == Grid.SelectionMode.SINGLE) {
         val selectedItem: T? = selectedItems.firstOrNull()
-        if (selectedItem != item) {
-            select(item)
-        } else {
-            // clicking on a selected item will de-select it.
-            deselectAll()
+        // the browser sends the selection and the item click as two invocations
+        clientInvocation(element, "select") {
+            if (selectedItem != item) {
+                select(item)
+            } else {
+                // clicking on a selected item will de-select it.
+                deselectAll()
+            }
         }
     }
 
@@ -1103,9 +1108,11 @@ public fun <T> Editor<T>._editItem(item: T) {
  */
 public fun <T : Any> Grid<T>._select(item: T) {
     _expectEditableByUser()
-    deselectAll()
-    // fails properly if the Grid doesn't support selection.
-    selectionModel.selectFromClient(item)
+    clientInvocation(element, "select") {
+        deselectAll()
+        // fails properly if the Grid doesn't support selection.
+        selectionModel.selectFromClient(item)
+    }
 }
 
 /**
@@ -1135,7 +1142,7 @@ public fun <T> Grid<T>._selectAll() {
     val clientSelectAllMethod =
         AbstractGridMultiSelectionModel::class.java.getDeclaredMethod("clientSelectAll")
     clientSelectAllMethod.isAccessible = true
-    clientSelectAllMethod.invoke(selectionModel)
+    clientInvocation(element, "selectAll") { clientSelectAllMethod.invoke(selectionModel) }
 }
 
 /**
@@ -1147,8 +1154,10 @@ public fun <T> Grid<T>._fireColumnResizedEvent(column: Grid.Column<T>, newWidth:
     require(newWidth >= 0) { "The width must be 0 or higher but was $newWidth" }
     require(column.isResizable) { "The column ${column.toPrettyString()} is not resizable" }
     val id = column._internalId
-    column.setWidth("${newWidth}px")
-    _fireEvent(ColumnResizeEvent(this, true, id))
+    clientInvocation(element, "column-resize") {
+        column.setWidth("${newWidth}px")
+        _fireEvent(ColumnResizeEvent(this, true, id))
+    }
 }
 
 // Vaadin < 25.3 keeps the item-details DataGenerator as a top-level Grid field;

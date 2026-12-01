@@ -2,6 +2,7 @@
 
 package com.github.mvysny.kaributesting.v10
 
+import com.vaadin.flow.component.ComponentUtil
 import com.vaadin.flow.component.upload.*
 import com.vaadin.flow.internal.streams.UploadCompleteEvent
 import com.vaadin.flow.internal.streams.UploadStartEvent
@@ -18,6 +19,9 @@ import java.net.URI
  *
  * If writing to the receiver fails, [FailedEvent] is invoked instead of [SucceededEvent], then
  * the exception is re-thrown from this function, so that the test fails properly.
+ *
+ * Fires [AllFinishedEvent] last, as a [ClientInvocation]: production fires it from the browser's
+ * `upload-success` or `upload-error` event, while the others fire as the upload request is handled.
  *
  * Limitations:
  * * The upload button is not automatically disabled in mocked environment after the max upload file
@@ -79,12 +83,20 @@ private fun Upload._uploadNew(fileName: String, mimeType: String, file: ByteArra
             _fireEvent(UploadCompleteEvent(this))
         }
         handler.responseHandled(UploadResult(true, res))
-        // emulate client-side Upload which fires this DOM event.
-        _fireEvent(AllFinishedEvent(this))
     } catch (e: Exception) {
         handler.responseHandled(UploadResult(false, res, e))
+        _fireAllFinished("upload-error")
         throw e
     }
+    _fireAllFinished("upload-success")
+}
+
+/**
+ * Fires [AllFinishedEvent] as the browser's [domEvent] does: built with `fromClient = false`, yet
+ * an RPC (`R_upload_event_sources`).
+ */
+private fun Upload._fireAllFinished(domEvent: String) {
+    clientInvocation(element, domEvent) { ComponentUtil.fireEvent(this, AllFinishedEvent(this)) }
 }
 
 private fun Upload._uploadLegacy(fileName: String, mimeType: String, file: ByteArray) {
@@ -111,6 +123,7 @@ private fun Upload._uploadLegacy(fileName: String, mimeType: String, file: ByteA
         )
     }
     _fireEvent(FinishedEvent(this, fileName, mimeType, file.size.toLong()))
+    _fireAllFinished(if (failure == null) "upload-success" else "upload-error")
     if (failure != null) {
         throw failure
     }
@@ -147,4 +160,5 @@ public fun Upload._uploadFail(
     receiver.receiveUpload(fileName, mimeType).close()
     _fireEvent(FailedEvent(this, fileName, mimeType, 0L, exception))
     _fireEvent(FinishedEvent(this, fileName, mimeType, 0L))
+    _fireAllFinished("upload-error")
 }

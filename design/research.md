@@ -76,6 +76,30 @@ against the one above and cut what the provenance markers already carry.
 - `Page.reload()` only queues `window.location.reload()`; `VaadinSession.close()` only sets the
   state to `CLOSING`. **[src, verified 2026-12-01, flow-server 25.3.7]**
 
+## R_flow_first_navigation — a new UI's first navigation is a client RPC
+
+- The `v-r=init` request creates the UI but navigates nowhere: `JavaScriptBootstrapHandler`
+  overrides `initializeUIWithRouter` with a no-op. **[src, verified 2026-12-01, flow-server
+  25.3.7]**
+- The client router then sends a `ui-navigate` DOM event (`UI.BrowserNavigateEvent`), whose
+  `browserNavigate` renders the first route with trigger `PAGE_LOAD`. **[src, verified 2026-12-01,
+  flow-server 25.3.7]**
+- With `eagerServerLoad`, the route renders inside the page request instead, and the first
+  `browserNavigate` skips rendering because the router targets chain is no longer empty. **[src,
+  verified 2026-12-01, flow-server 25.3.7]**
+
+## R_upload_event_sources — which `Upload` events come from an RPC
+
+- `StartedEvent`, `SucceededEvent`, `FailedEvent` and `FinishedEvent` fire from the
+  `StreamVariable` callbacks, and `UploadStartEvent` / `UploadCompleteEvent` from `TransferUtil`:
+  all while the upload request itself is handled, not from an RPC. **[src, verified 2026-12-01,
+  vaadin-upload-flow and flow-server 25.3.7]**
+- `Upload`'s `AllFinishedEvent` fires from its `upload-success`, `upload-error` and `upload-abort`
+  DOM event listeners, once no file is uploading: an RPC, although the event is built with
+  `fromClient = false`. **[src, verified 2026-12-01, vaadin-upload-flow 25.3.7 and 25.4.0-beta4]**
+- 25.4's `UploadManager` has an `AllFinishedEvent` of its own, fired from the connector's
+  `all-finished` DOM event. **[src, verified 2026-12-01, vaadin-upload-flow 25.4.0-beta4]**
+
 ## R_flow_service_event_bus — where `VaadinService`'s session-init and service-destroy listeners live
 
 - Through 25.2 they are two private `VaadinService` fields, `sessionInitListeners` (a list) and

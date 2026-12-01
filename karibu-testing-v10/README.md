@@ -1599,6 +1599,44 @@ We have added support to implement this kind of behavior. There is a global vari
 contains hooks which by default do nothing. You can simply provide your own custom implementation of `TestingLifecycleHook`
 interface which would await for async, and then set it to the `testingLifecycleHook` global variable.
 
+## Wrapping each simulated user action
+
+Since Karibu-Testing 2.7.4. Some libraries change how Vaadin dispatches each client-to-server
+invocation, by hooking `ServerRpcHandler`. Karibu fires listeners directly, so such a hook never
+runs in a test. Instead, `KaribuConfig.clientInvocationInterceptor` runs around every simulated
+invocation: `_click()`, `_value = ...`, a grid row click, a menu item click, a router link click
+and so on. For example, to run each one as a UI fiber of
+[vaadin-blocking-dialogs](https://github.com/mvysny/vaadin-blocking-dialogs), as its
+`vaadin-blocking-listeners` jar does in production:
+
+```kotlin
+KaribuConfig.clientInvocationInterceptor = ClientInvocationInterceptor { _, proceed -> UIFibers.runUntilPark(proceed) }
+```
+
+```java
+KaribuConfig.setClientInvocationInterceptor((invocation, proceed) -> UIFibers.runUntilPark(proceed));
+```
+
+Set it once, e.g. in your test base class. What counts as an invocation is what the browser
+would send as an RPC: DOM events, and component events and value changes that are
+`fromClient`. Upload's started/succeeded/finished events are not, since production fires them
+while handling the upload request. Karibu's own checks, such as a disabled button, fail before the
+interceptor runs. The test's own calls into the app pass through no Karibu helper; run them as
+invocations explicitly:
+
+```kotlin
+MockVaadin.runAsClientInvocation { UI.getCurrent().navigate(OrdersView::class.java) }
+```
+
+Any interceptor other than the default `ClientInvocationInterceptor.DIRECT` also turns a failure
+that the action hands to the session's `ErrorHandler` into an exception thrown from the Karibu
+helper, so a failing listener fails the test even when the interceptor reports failures to the
+`ErrorHandler` the way `UI.access()` does.
+
+A `Page.reload()` or `VaadinSession.close()` that a listener calls happens once the invocation
+is over, as a browser reloads only once the response is out. Code after `reload()` in the same
+listener still sees the old UI.
+
 ## Mocking Server Request End Properly
 
 Since Karibu-Testing runs in the same JVM as the server and there is no browser, the boundaries between the client and

@@ -14,12 +14,17 @@ import tools.jackson.databind.ObjectMapper
 import kotlin.test.fail
 
 /**
- * Allows us to fire any Vaadin event on any Vaadin component.
+ * Allows us to fire any Vaadin event on any Vaadin component. An event
+ * [from the client][ComponentEvent.isFromClient] fires as a [ClientInvocation].
  * @receiver the component, not null.
  * @param event the event, not null.
  */
 public fun Component._fireEvent(event: ComponentEvent<*>) {
-    ComponentUtil.fireEvent(this, event)
+    if (event.isFromClient) {
+        clientInvocation(element, event.invocationName) { ComponentUtil.fireEvent(this, event) }
+    } else {
+        ComponentUtil.fireEvent(this, event)
+    }
 }
 
 /**

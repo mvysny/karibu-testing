@@ -106,7 +106,7 @@ public fun <T : Any> VirtualList<T>._clickRenderer(rowIndex: Int) {
     val item: T = _get(rowIndex)
     if (renderer is ClickableRenderer<*>) {
         @Suppress("UNCHECKED_CAST")
-        (renderer as ClickableRenderer<T>).onClick(item)
+        MockVaadin.runAsClientInvocation(this, "click") { (renderer as ClickableRenderer<T>).onClick(item) }
     } else if (renderer is ComponentRenderer<*, *>) {
         val component: Component =
             (renderer as ComponentRenderer<*, T>).createComponent(item)

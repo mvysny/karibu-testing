@@ -60,7 +60,8 @@ private fun <V> HasValue<*, V>.setValue(value: V?, fromInternal: Boolean, fromCl
  * If the component is read-only or disabled, an exception is thrown.
  *
  * Modification of this property fires the value change event; the [HasValue.ValueChangeEvent.isFromClient] will
- * mirror the [fromClient] parameter which defaults to `true` indicating that the event came from the client.
+ * mirror the [fromClient] parameter which defaults to `true` indicating that the event came from the client,
+ * in which case the change runs as a [ClientInvocation].
  * @param V the type of the value we're setting to the receiver field.
  * @param fromClient `true` if the new value originates from the client; otherwise `false`. This will be set to [HasValue.ValueChangeEvent.isFromClient].
  * @throws IllegalStateException if the field was not visible, not enabled or was read-only.
@@ -70,7 +71,11 @@ public fun <V> HasValue<*, V>._setValue(value: V?, fromClient: Boolean = true) {
     (this as Component)._expectEditableByUser()
     // this doesn't call the AbstractField.setPresentationValue(): https://github.com/mvysny/karibu-testing/issues/194#issuecomment-3077492570
 //    setModelValue(value, fromClient)
-    setValue(value, false, fromClient)
+    if (fromClient) {
+        clientInvocation(element, "value-changed") { setValue(value, fromInternal = false, fromClient = true) }
+    } else {
+        setValue(value, fromInternal = false, fromClient = false)
+    }
 }
 
 /**

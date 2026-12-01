@@ -54,6 +54,7 @@ Every fact lives in exactly one of these; the others link to it.
 - **Every published module sets `explicitApi()`.** A public declaration without an explicit visibility modifier fails the build.
 - **Vaadin 25+ only, from 2.6.0 on.** The KT → Vaadin chart at the top of `karibu-testing-v10/README.md` outranks any surviving Vaadin-24 reference elsewhere.
 - **Mind which Vaadin version you are reasoning about.** The library compiles against `stable` while the battery runs on both it and `next`; inspect the jar the failing test actually uses, not the one on the compile path.
+- **A helper that simulates a user action runs as one `clientInvocation`**, after its checks; a v23 helper uses `MockVaadin.runAsClientInvocation`. See `D_client_invocation_hook`.
 - **A new test goes into `karibu-testing-v10:tests`** (or `karibu-testing-v23:tests` if it needs Vaadin 23+ APIs), never into a `testrun-*` project, or it runs in one environment instead of four.
 - **Dependency versions live in `gradle/libs.versions.toml`**, never in an individual `build.gradle.kts`.
 - **The `-SNAPSHOT` version is the next release number.** `2.7.3-SNAPSHOT` ships as `2.7.3`; use it when writing "since KT x.y" and don't bump it yourself. Releasing is `CONTRIBUTING.md`.

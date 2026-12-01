@@ -1,6 +1,7 @@
 package com.github.mvysny.kaributesting.v10
 
 import com.github.mvysny.kaributools.navigateTo
+import com.vaadin.flow.component.UI
 import com.vaadin.flow.component.html.Anchor
 import java.lang.reflect.Field
 
@@ -14,11 +15,11 @@ public fun Anchor._click() {
 }
 
 /**
- * Navigates to where this router link points to. The difference to [_click] is that this one doesn't check whether
- * the link is actually visible and enabled.
+ * Navigates to where this router link points to, as a [ClientInvocation]. The difference to [_click] is that this
+ * one doesn't check whether the link is actually visible and enabled.
  */
 public fun Anchor.click() {
-    navigateTo(href)
+    clientInvocation(element, UI.BrowserNavigateEvent.EVENT_NAME) { navigateTo(href) }
 }
 
 /**

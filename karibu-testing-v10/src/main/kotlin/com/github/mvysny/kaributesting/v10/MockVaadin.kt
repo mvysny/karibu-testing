@@ -7,6 +7,7 @@ import com.github.mvysny.fakeservlet.FakeServletConfig
 import com.github.mvysny.kaributesting.mockhttp.*
 import com.github.mvysny.kaributesting.v10.mock.*
 import com.github.mvysny.kaributools.VaadinVersion
+import com.vaadin.flow.component.Component
 import com.vaadin.flow.component.ComponentUtil
 import com.vaadin.flow.component.UI
 import com.vaadin.flow.component.page.ExtendedClientDetails
@@ -63,23 +64,28 @@ public object MockVaadin {
         "com.github.mvysny.kaributesting.v10.unloadBeaconLost"
 
     /**
-     * The page reloads and the session close that [UI.access] tasks request while [runUIQueue]
-     * drains them. [runUIQueue] carries them out once the drain is over, on its own thread, as a
-     * browser reloads only once the response is out.
+     * The page reloads and the session close requested while Karibu produces one response, that
+     * is while [runUIQueue] drains the access queue or a [ClientInvocation] runs. [respond] carries
+     * them out once the response is done, on its own thread, as a browser reloads only once the
+     * response is out.
      *
      * ## Implementation notes
      * Carrying them out inside the drain fails: Flow runs the tasks with every `CurrentInstance`
      * cleared (no `VaadinRequest`) and restores the old ones afterwards, and a session close's own
-     * drain would nest. Held as a session attribute rather than in a ThreadLocal, because a task's
-     * code may run on another thread holding the session lock, as a UI fiber does.
+     * drain would nest. Held as a session attribute rather than in a ThreadLocal, because the code
+     * that requests them may run on another thread holding the session lock, as a UI fiber does.
      */
-    private class AfterDrain {
+    internal class AfterResponse {
         val reloads: MutableMap<UI, () -> UI> = linkedMapOf()
         /**
          * The closed session's UI factory; the browser's reload then lands in a fresh session,
          * which makes [reloads] moot.
          */
         var sessionClose: (() -> UI)? = null
+        /**
+         * Whether a [ClientInvocation] is running, so that a nested one runs inline.
+         */
+        var invoking: Boolean = false
 
         fun carryOut(session: VaadinSession) {
             val uiFactory: (() -> UI)? = sessionClose
@@ -92,13 +98,34 @@ public object MockVaadin {
     }
 
     /**
-     * Reloads [ui], recording the reload instead when [runUIQueue] is draining [session]'s queue
-     * (see [AfterDrain]).
+     * Runs [block] as part of a response to the browser: a reload or session close it requests
+     * waits until the outermost such block on [session] has ended (see [AfterResponse]). If
+     * [block] throws, they don't happen.
+     */
+    internal fun respond(session: VaadinSession, block: (AfterResponse) -> Unit) {
+        val enclosing: AfterResponse? = session.getAttribute(AfterResponse::class.java)
+        if (enclosing != null) {
+            block(enclosing)
+            return
+        }
+        val response = AfterResponse()
+        session.setAttribute(AfterResponse::class.java, response)
+        try {
+            block(response)
+        } finally {
+            session.setAttribute(AfterResponse::class.java, null)
+        }
+        response.carryOut(session)
+    }
+
+    /**
+     * Reloads [ui], recording the reload instead while a response is in progress (see
+     * [AfterResponse]).
      */
     internal fun requestReload(ui: UI, uiFactory: () -> UI, session: VaadinSession) {
-        val afterDrain: AfterDrain? = session.getAttribute(AfterDrain::class.java)
-        if (afterDrain != null) {
-            afterDrain.reloads[ui] = uiFactory
+        val response: AfterResponse? = session.getAttribute(AfterResponse::class.java)
+        if (response != null) {
+            response.reloads[ui] = uiFactory
         } else {
             reloadCurrentUI(uiFactory, session)
         }
@@ -702,13 +729,24 @@ public object MockVaadin {
         // Emulate this.
         clientRoundtrip()
 
-        // navigate to the initial page
-        if (lastUILocation.get() != null) {
-            UI.getCurrent().internals.router.navigate(UI.getCurrent(), lastUILocation.get()!!, NavigationTrigger.PROGRAMMATIC)
-            lastUILocation.remove()
-        } else {
-            if (KaribuConfig.initDefaultRoute && UI.getCurrent().internals.router.registry.getNavigationTarget("").isPresent) {
-                UI.getCurrent().navigate("")
+        // navigate to the initial page: the browser's first ui-navigate RPC, unless the app has Flow
+        // render the route into the page request (R_flow_first_navigation)
+        val location: Location? = lastUILocation.get()
+        lastUILocation.remove()
+        val navigate: (() -> Unit)? = when {
+            location != null -> {
+                { ui.internals.router.navigate(ui, location, NavigationTrigger.PROGRAMMATIC) }
+            }
+            KaribuConfig.initDefaultRoute && ui.internals.router.registry.getNavigationTarget("").isPresent -> {
+                { ui.navigate("") }
+            }
+            else -> null
+        }
+        if (navigate != null) {
+            if (session.configuration.isEagerServerLoad) {
+                navigate()
+            } else {
+                clientInvocation(ui.element, UI.BrowserNavigateEvent.EVENT_NAME, navigate)
             }
         }
 
@@ -814,22 +852,42 @@ public object MockVaadin {
             }
         }
 
-        val afterDrain = AfterDrain()
-        session.setAttribute(AfterDrain::class.java, afterDrain)
-        try {
-            session.unlock()  // this will process all Runnables registered via ui.access()
-            // lock the session back, so that the test can continue running as-if in the UI thread.
-            session.lock()
-        } finally {
-            session.errorHandler = oldErrorHandler
-            session.setAttribute(AfterDrain::class.java, null)
-        }
+        respond(session) {
+            try {
+                session.unlock()  // this will process all Runnables registered via ui.access()
+                // lock the session back, so that the test can continue running as-if in the UI thread.
+                session.lock()
+            } finally {
+                session.errorHandler = oldErrorHandler
+            }
 
-        if (errors.isNotEmpty()) {
-            errors.drop(1).forEach { errors[0].addSuppressed(it) }
-            throw errors[0]
+            if (errors.isNotEmpty()) {
+                errors.drop(1).forEach { errors[0].addSuppressed(it) }
+                throw errors[0]
+            }
         }
-        afterDrain.carryOut(session)
+    }
+
+    /**
+     * Runs [action] as if the browser had sent it: through
+     * [KaribuConfig.clientInvocationInterceptor], like Karibu's own user-action helpers. For the
+     * test's own calls into the app, which pass through no helper:
+     *
+     * ```
+     * MockVaadin.runAsClientInvocation { UI.getCurrent().navigate(OrdersView::class.java) }
+     * ```
+     *
+     * Inside another invocation, [action] runs inline.
+     * @param target what the user acted on; see [ClientInvocation].
+     */
+    @JvmOverloads
+    @JvmStatic
+    public fun runAsClientInvocation(
+        target: Component = checkNotNull(UI.getCurrent()) { "No current UI - was MockVaadin.setup() called?" },
+        name: String = "runAsClientInvocation",
+        action: Runnable
+    ) {
+        clientInvocation(target.element, name) { action.run() }
     }
 
     /**
@@ -858,9 +916,9 @@ public object MockVaadin {
         // the previous UI instance which is still attached to the session. And it blows.
 
         if (!currentlyClosingSession.get()) {
-            val afterDrain: AfterDrain? = session.getAttribute(AfterDrain::class.java)
-            if (afterDrain != null) {
-                afterDrain.sessionClose = uiFactory
+            val response: AfterResponse? = session.getAttribute(AfterResponse::class.java)
+            if (response != null) {
+                response.sessionClose = uiFactory
                 return
             }
             // Vaadin 20.0.5+: closing session also clears the wrapped VaadinSession.getSession().

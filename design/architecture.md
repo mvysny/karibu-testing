@@ -57,8 +57,12 @@ lifecycle work hangs off, and it forks on `@PreserveOnRefresh`:
   lands at all — is `KaribuConfig.unloadBeaconTiming`; an undelivered beacon leaves the old UI
   lingering until `reapInactiveUIs()` (`D_reap_inactive_uis`).
 
-Requested from a `UI.access` task, a reload or a session close waits until `runUIQueue` has drained
-the queue, then runs on the drainer's thread (`D_reload_after_drain`).
+**A simulated user action** (`ClientInvocation.kt`) runs Karibu's checks, then the rest as one
+`clientInvocation()` through `KaribuConfig.clientInvocationInterceptor`; a helper reached from
+inside it runs inline (`D_client_invocation_hook`). Each new UI's first navigation is one too, as in
+production (`R_flow_first_navigation`). Both an invocation and `runUIQueue`'s drain run inside
+`MockVaadin.respond()`, so a reload or a session close requested in either waits until the outermost
+has ended, then runs on its thread (`D_reload_after_response`).
 
 There is no time axis anywhere in this: every step happens because a test called something.
 
@@ -77,7 +81,9 @@ four environments:
 
 So the battery is written once and multiplied by the runners, which is why a test belongs in a
 `tests` library rather than beside a runner, and why an environment-specific failure is debugged by
-running that one runner. The naming is `D_stable_next_build_tokens`; why the published modules keep
+running that one runner. `ClientInvocationTest`'s `offThreadInterceptor` runs actions on another
+thread holding the session lock, as a UI fiber does, so the battery notices Karibu code that relies
+on the test thread without depending on a fiber library. The naming is `D_stable_next_build_tokens`; why the published modules keep
 their `vNN` names is `D_vnn_module_names`.
 
 ## Where to start reading

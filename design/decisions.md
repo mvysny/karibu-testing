@@ -352,7 +352,7 @@ Vaadin runtime artifact brings it in, so only a third-party library can put 5.x 
 consumer's test classpath. If its version wins the resolution, `autoDiscoverViews()` fails with a
 linkage error such as `NoSuchMethodError`.
 
-## D_groovy_moved_out — Why does Karibu-Testing ship no Groovy modules since 2.7.4?
+## D_groovy_moved_out — Why does Karibu-Testing ship no Groovy modules since 2.8.0?
 
 `karibu-testing-v10-groovy` and `karibu-testing-v10-pro-groovy` shipped with every release up to
 2.7.3, but no user was known, the maintainer doesn't use Groovy, so every change there was made
@@ -361,7 +361,7 @@ would have been forced onto consumers and onto their Spock, which is built per G
 moved, as one module, to [karibu-testing-groovy](https://github.com/mvysny/karibu-testing-groovy),
 which builds against a released `karibu-testing-v10` and is unmaintained from day one. Whoever takes
 it over releases it under their own Maven Central namespace, hence new coordinates and versions from
-1.0.0 rather than a continued 2.7.x line.
+1.0.0 rather than a continued 2.x line.
 
 Why not keep them in-tree, frozen: that kept costing a build and the Groovy pin. Why not drop them
 outright: a separate repo costs nothing to keep and gives a would-be maintainer a running start. The

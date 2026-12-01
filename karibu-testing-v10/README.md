@@ -1601,7 +1601,7 @@ interface which would await for async, and then set it to the `testingLifecycleH
 
 ## Wrapping each simulated user action
 
-Since Karibu-Testing 2.7.4. Some libraries change how Vaadin dispatches each client-to-server
+Since Karibu-Testing 2.8.0. Some libraries change how Vaadin dispatches each client-to-server
 invocation, by hooking `ServerRpcHandler`. Karibu fires listeners directly, so such a hook never
 runs in a test. Instead, `KaribuConfig.clientInvocationInterceptor` runs around every simulated
 invocation: `_click()`, `_value = ...`, a grid row click, a menu item click, a router link click

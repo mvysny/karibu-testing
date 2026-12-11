@@ -5,10 +5,10 @@ kaributools = "0.27"
 karibudsl = "2.6.0"
 junit = "6.1.3"
 # Check the newest Vaadin version at https://github.com/vaadin/platform/tags
-vaadin = "25.3.7"
-vaadin_spring = "25.3.9"
+vaadin = "25.3.10"
+vaadin_spring = "25.3.11"
 vaadin_next = "25.4.0-rc4"
-vaadin_next_spring = "25.4.0-rc4"
+vaadin_next_spring = "25.4.0-rc5"
 spring_boot = "4.2.0"
 spring_security = "7.2.0"
 
@@ -28,7 +28,7 @@ vaadin-next-all = { module = "com.vaadin:vaadin", version.ref = "vaadin_next" }
 vaadin-next-core = { module = "com.vaadin:vaadin-core", version.ref = "vaadin_next" }
 vaadin-next-spring = { module = "com.vaadin:vaadin-spring", version.ref = "vaadin_next_spring" }
 # Stays on 4.x until JDK 25 is the minimum, then ports straight to 6.x. See D_classgraph_4x.
-classgraph = "io.github.classgraph:classgraph:4.8.200"
+classgraph = "io.github.classgraph:classgraph:4.8.201"
 # Vaadin Flow brings JSoup in transitively; we depend on it explicitly so LitRenderer HTML
 # assertions keep working even if Flow ever drops it. See _getPresentationJsoup().
 jsoup = "org.jsoup:jsoup:1.24.1"

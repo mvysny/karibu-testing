@@ -13,6 +13,11 @@ Baseline: 2.7.0. Changes prior to 2.7.0 are not documented here.
   `ClassNotFoundException: com.vaadin.flow.js.JsDefinitionProxy` on Vaadin 25.4.0-rc, which moved
   that class to `com.vaadin.flow.js.internal` (#219).
 
+### Dependencies
+
+- Vaadin 25.3.10, Kotlin 2.5.0, Gradle 9.9.4.
+- `karibu-testing-v10-spring`: matching Vaadin Spring 25.3.11.
+
 ## [2.8.0] - 2026-12-01
 
 ### Added

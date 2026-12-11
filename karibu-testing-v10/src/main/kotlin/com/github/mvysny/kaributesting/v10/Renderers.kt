@@ -58,7 +58,7 @@ private val _LitRenderer_getTemplate: Method? by lazy(LazyThreadSafetyMode.PUBLI
 }
 
 private val _JsDefinitionProxy_findDeclaredCall: Method by lazy(LazyThreadSafetyMode.PUBLICATION) {
-    Class.forName("com.vaadin.flow.js.JsDefinitionProxy")
+    Class.forName("com.vaadin.flow.js.internal.JsDefinitionProxy")
         .getMethod("findDeclaredCall", Class.forName("com.vaadin.flow.js.JsSnippet"))
 }
 

@@ -7,6 +7,12 @@ Baseline: 2.7.0. Changes prior to 2.7.0 are not documented here.
 
 ## [Unreleased] (2.8.1)
 
+### Fixed
+
+- `Grid._getFormattedRow()`, `_dump()` and the other `LitRenderer` helpers no longer fail with
+  `ClassNotFoundException: com.vaadin.flow.js.JsDefinitionProxy` on Vaadin 25.4.0-rc, which moved
+  that class to `com.vaadin.flow.js.internal` (#219).
+
 ## [2.8.0] - 2026-12-01
 
 ### Added

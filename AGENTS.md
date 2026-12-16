@@ -44,7 +44,7 @@ Every fact lives in exactly one of these; the others link to it.
 - `karibu-testing-v10` — the core: component helpers, locators, and the fake Vaadin plumbing under `mock/`.
 - `karibu-testing-v23` — helpers for components that exist only from Vaadin 23 on.
 - `karibu-testing-v24` — no production code; republishes `v23` and hosts the test runners.
-- `karibu-testing-v10-spring` — Spring integration; `vaadin-spring` and `spring-security-core` compile-only.
+- `karibu-testing-v10-spring` — Spring integration; `vaadin-spring`, `spring-web` and `spring-security-core` compile-only.
 - `karibu-testing-v10/tests`, `karibu-testing-v23/tests` — the test battery as an unpublished library.
 - `karibu-testing-v24/testrun-{stable,next}-{webapp,module}` — the four environments that run the battery; see `design/architecture.md`.
 
